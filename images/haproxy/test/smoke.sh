@@ -10,6 +10,7 @@
 #      haproxy-bind serves TLS on :443 from a mounted cert directory; plain haproxy cannot bind it
 set -euo pipefail
 
+docker() { timeout 60 docker "$@"; }   # a hung daemon call fails the test instead of the job
 ref="${IMAGE_REF:?IMAGE_REF}"
 name="smoke-haproxy-$$" dir="$(mktemp -d)"
 trap 'docker rm -f "$name" &> /dev/null || :; rm -rf "$dir"' EXIT
