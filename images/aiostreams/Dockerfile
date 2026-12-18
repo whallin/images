@@ -65,7 +65,7 @@ RUN find . -type d \( -name test -o -name tests -o -name __tests__ -o -name docs
  && find . -type f \( -name '*.o' -o -name '*.a' -o -name '*.tsbuildinfo' \) -delete \
  && find . -type d \( -name obj.target -o -name .deps \) -prune -exec rm -rf {} + \
  && for d in node_modules/.pnpm/better-sqlite3@*/node_modules/better-sqlite3 node_modules/.pnpm/sqlite3@*/node_modules/sqlite3; do \
-      [ -d "$d" ] && rm -rf "$d/deps" "$d/src" "$d/binding.gyp"; done \
+      if [ -d "$d" ]; then rm -rf "$d/deps" "$d/src" "$d/binding.gyp"; fi; done \
  && find node_modules/.pnpm -path '*/better-sqlite3/prebuilds/*' -type f ! -name linux-x64.node -delete \
  && find node_modules/.pnpm -path '*/bcrypt/prebuilds/*' -type f ! -path '*/linux-x64/*' -delete \
  && find node_modules/.pnpm -path '*/bcrypt/prebuilds/*' -name '*.musl.node' -delete \
