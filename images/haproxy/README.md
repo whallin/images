@@ -69,7 +69,12 @@ Docker gives a non-root process no ambient capabilities, so `cap_drop: [ALL]` pl
 
 ## Measured (CI, vs `haproxytech/haproxy:alpine-s6-3.4.10`)
 
-MEASUREMENTS_PLACEHOLDER
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 77.0 | 0.10 | 14.3 |
+| `haproxytech/haproxy:alpine-s6-3.4.10` | 124.0 | n/a | n/a |
+
+Gate: `enforce`, smaller (the capability-enabled `haproxy-bind` copy is included in our size). Upstream's default config does not listen on :8080, so its start time and memory are not measured.
 
 ## Running it
 
