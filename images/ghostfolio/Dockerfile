@@ -61,6 +61,8 @@ du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/before (K
 node /tmp/prune.mjs prisma @prisma/config @prisma/client @prisma/adapter-pg pg dotenv dotenv-expand
 node /tmp/patch.mjs
 node /tmp/verify.mjs
+# Tarball members can be mode 0600; the server runs as another uid.
+chmod -R u=rwX,go=rX /ghostfolio/apps
 # The Prisma CLI loads @prisma/studio-core (and likely @prisma/dev) eagerly, so they stay. Query compilers of
 # other databases are never loaded.
 find node_modules/@prisma/client/runtime -type f \( -name '*.sqlite.*' -o -name '*.mysql.*' -o -name '*.sqlserver.*' \
