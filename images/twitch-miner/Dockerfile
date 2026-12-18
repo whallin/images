@@ -12,11 +12,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1 SOURCE_DATE_EPOCH=
 
 ADD https://github.com/rdavydov/Twitch-Channel-Points-Miner-v2.git#${VERSION} /src
 WORKDIR /src
-# Upstream pins nothing: the newest releases that have a cp313 wheel are installed. pip check proves they agree.
+# Upstream pins nothing: the newest releases are installed. Compiled packages (pillow, pandas) must come as wheels;
+# the pure-Python ones (millify, irc, ...) may build from sdist, which needs no compiler.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --only-binary=:all: --target /opt/site-packages \
-      requests websocket-client pillow python-dateutil emoji millify colorama flask irc pandas pytz validators \
- && PYTHONPATH=/opt/site-packages pip check 2>&1 | grep -v "^No broken" || :
+    pip install --only-binary=pillow,pandas --target /opt/site-packages \
+      requests websocket-client pillow python-dateutil emoji millify colorama flask irc pandas pytz validators
 
 # Tests and type stubs are not imported by the miner. Bytecode is rebuilt unchecked-hash so the timestamps normalized
 # below do not invalidate it.
