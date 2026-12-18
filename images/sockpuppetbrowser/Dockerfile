@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+# Sock Puppet Browser (Python websocket proxy that launches Google Chrome per connection): a repack of
+# upstream's image, pruned and flattened to one layer. Chrome is Google's proprietary build, installed by
+# upstream from Google's moving "current" deb, which cannot be pinned by checksum or rebuilt from source,
+# so this keeps upstream's exact filesystem and removes what Chrome and the proxy never read.
+# Kept as upstream ships it (so behavior is unchanged): Debian bookworm, a shell and tini (the entrypoint,
+# xvfb-run and the orphan handling need them), Xvfb/openbox for headful mode, python venv, every Noto font
+# (the proxy documents CJK/emoji rendering), Chrome's setuid sandbox helper, `--no-sandbox` launch flags.
+FROM dgtlmoon/sockpuppetbrowser:0.0.5@sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935 AS upstream
+
+FROM upstream AS prune
+USER root
+# Removed: docs, man pages, locale data, apt/dpkg caches and the apt tools, Chrome's UI translations other
+# than en-US and sv (Chrome falls back to en-US), Mesa's LLVM software rasterizer and DRI drivers (the proxy
+# always starts Chrome with --disable-gpu, which uses Chrome's bundled SwiftShader), and pip/setuptools
+# inside the venv (the proxy's own bytecode caches stay). setuid bits are cleared except Chrome's sandbox helper.
+RUN set -eux; \
+    rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
+      /var/lib/apt/lists /var/cache/apt /var/cache/debconf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
+      /usr/lib/*-linux-gnu/libLLVM* /usr/lib/*-linux-gnu/libgallium* /usr/lib/*-linux-gnu/libz3* /usr/lib/*-linux-gnu/dri \
+      /usr/src/app/lib/python3*/site-packages/pip /usr/src/app/lib/python3*/site-packages/pip-* \
+      /usr/src/app/lib/python3*/site-packages/setuptools* /usr/src/app/lib/python3*/site-packages/_distutils_hack \
+      /usr/src/app/bin/pip /usr/src/app/bin/pip3*; \
+    rm -f /usr/bin/apt /usr/bin/apt-get /usr/bin/apt-cache /usr/bin/apt-config /usr/bin/apt-key /usr/bin/apt-mark; \
+    find /opt/google/chrome/locales -name '*.pak' ! -name en-US.pak ! -name sv.pak -delete; \
+    find / -xdev -type f -perm /6000 ! -name chrome-sandbox -exec chmod a-s {} +
+
+FROM scratch
+COPY --from=prune / /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    PYTHONUNBUFFERED=1 LOG_LEVEL=DEBUG CHROME_BIN=/usr/bin/google-chrome-stable CHROME_PATH=/opt/google/chrome/ \
+    CHROME_VERSION=current
+USER chrome
+WORKDIR /usr/src/app
+EXPOSE 3000 8080
+CMD ["/usr/local/bin/entrypoint.sh"]
