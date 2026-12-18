@@ -17,10 +17,6 @@ services:
   immich-server:
     image: ghcr.io/whallin/immich-server:3.4.3-r1
     user: "1000:1000"
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    tmpfs: [/tmp]
     volumes:
       - /path/to/upload:/data     # must be writable by 1000
     environment:
