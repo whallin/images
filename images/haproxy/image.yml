@@ -5,7 +5,7 @@ licence: GPL-2.0-or-later
 version: 3.4.10
 revision: 1
 compare: haproxytech/haproxy:alpine-s6-{version}
-compare-port: none # upstream's default config serves no 2xx on any port (503 without a backend)
+compare-port: none # upstream's default config answers 503, and running it hung three CI and publish runs
 platforms: [linux/amd64]
 smoke:
   port: 8080

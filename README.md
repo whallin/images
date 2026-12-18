@@ -25,7 +25,7 @@ licence: AGPL-3.0-only                               # upstream license, SPDX
 version: 1.35.4        # upstream version; Renovate bumps it; passed to Dockerfile as ARG VERSION
 revision: 1            # recipe revision; bump when changing the Dockerfile without a version bump
 compare: vaultwarden/server:{version}-alpine   # upstream image for gate comparison; omit if none
-compare-port: 80       # optional; set when upstream listens on a different port, or `none` to skip the HTTP probe
+compare-port: 80       # optional; set when upstream listens on a different port, or `none` to compare on size only (the upstream image is not started)
 gate: enforce          # enforce (default) or report
 visibility: public     # ghcr.io package visibility: public (default) or private
 build-args: {}         # extra build arguments (never secrets)

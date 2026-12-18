@@ -10,8 +10,9 @@
 #    smoke_down (removes them). The image and the compare image each run against fresh helpers.
 # 2. Measures size, seconds to ready and idle memory, for the image and for image.yml's `compare`
 #    image started the same way, into the job summary. Fails when the image is better on none of
-#    the three, unless `gate: report`. `compare-port: none` starts the compare image without an HTTP
-#    probe (it must keep running smoke.settle seconds) and leaves out its ready time.
+#    the three, unless `gate: report`. `compare-port: none` compares on size only: the compare image is
+#    pulled but never started (for an upstream image that serves no 2xx, or whose container does not
+#    stop cleanly).
 #    Every docker call is bounded by `timeout`, so a hung daemon call fails the step instead of
 #    holding the job until the runner is cancelled.
 set -euo pipefail
@@ -72,10 +73,9 @@ mem_kb() {   # "12.5MiB / 15.6GiB" → KiB
 }
 kb() { printf '%d.%d' $(($1 / 1024)) $(($1 % 1024 * 10 / 1024)); }   # KiB → MiB.d
 
-# start <container> <image> [port]: starts it, waits until ready, sets $ready (µs). An empty port
-# (as opposed to none given) skips the probe: the container must keep running smoke.settle seconds.
+# start <container> <image> [port]: starts it, waits until ready, sets $ready (µs).
 start() {
-  local c="$1" img="$2" p="${3-$port}" t0 hp
+  local c="$1" img="$2" p="${3:-$port}" t0 hp
   local args=(-d --name "$c" "${net[@]}" "${env_args[@]}")
   [[ -n $p ]] && args+=(-p "127.0.0.1::$p")
   t0="$(now)"
@@ -132,10 +132,8 @@ fi
 timeout 600 docker pull -q "$compare" > /dev/null
 if [[ -f $helpers ]]; then docker rm -f "smoke-$name" > /dev/null; helpers_down; helpers_up; fi
 up_ready="" up_mem="" cport="${img_compare_port:-$port}"
-[[ $cport == none ]] && cport=""
-if start "smoke-$name-up" "$compare" "$cport"; then
-  # Without a probe the settle time is not a ready time.
-  if [[ -n $cport || $oneshot == true ]]; then up_ready=$ready; fi
+if [[ $cport != none ]] && start "smoke-$name-up" "$compare" "$cport"; then
+  up_ready=$ready
   [[ $oneshot == true ]] || { sleep 5; up_mem="$(mem_kb "smoke-$name-up")"; }
 fi
 up_size="$(size_kb "$compare")"
