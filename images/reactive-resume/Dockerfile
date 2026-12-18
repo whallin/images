@@ -38,8 +38,20 @@ RUN --mount=type=cache,target=/root/.npm npm ci --prefix /tools --no-audit --no-
 WORKDIR /app
 COPY --from=build /prune/json/ ./
 COPY --from=build /prune/pnpm-lock.yaml ./pnpm-lock.yaml
+COPY overrides.yaml /overrides.yaml
+# v5.3.2's lockfile pins versions with fixable HIGH/CRITICAL advisories (better-auth 1.7.5, the MCP SDK
+# 1.30.0, body-parser, cross-spawn, undici, ws, engine.io and others). overrides.yaml bumps each to the
+# first fixed release (same minor or inside the declared range); the install is then not frozen. The
+# development-only packages the lockfile pulls in as peers (next, vite, vitest, happy-dom, solid-js,
+# TypeScript and its native compiler) are never imported by the server bundle and are removed.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --prod --frozen-lockfile --store-dir=/pnpm/store \
+    sed -i '/^overrides:/r /overrides.yaml' pnpm-workspace.yaml \
+ && grep -q "better-auth: 1.7.7" pnpm-workspace.yaml \
+ && pnpm install --prod --no-frozen-lockfile --store-dir=/pnpm/store \
+ && cd node_modules/.pnpm \
+ && find . -maxdepth 1 \( -name 'next@*' -o -name 'vite@*' -o -name 'vitest@*' -o -name '@vitest+*' -o -name 'happy-dom@*' \
+      -o -name 'solid-js@*' -o -name 'typescript@*' -o -name '@typescript+*' \) -exec rm -rf {} + \
+ && cd /app \
  && find node_modules apps/server/node_modules -type d \( -name test -o -name tests -o -name docs -o -name .github \) -prune -exec rm -rf {} + \
  && find node_modules apps/server/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.md' -o -name '*.markdown' \) -delete
 
