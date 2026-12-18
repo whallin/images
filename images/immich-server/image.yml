@@ -1,10 +1,17 @@
-description: Immich server (API, microservices, web UI)
+description: Immich server (API, workers, web UI) repacked without shell, package manager or build leftovers
 source: https://github.com/immich-app/immich
 licence: AGPL-3.0-only
 # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
 version: 3.4.3
 revision: 1
 compare: ghcr.io/immich-app/immich-server:v{version}
-gate: report
 smoke:
-  settle: 3
+  port: 2283
+  path: /api/server/ping
+  timeout: 240
+  env:
+    DB_HOSTNAME: database
+    DB_USERNAME: postgres
+    DB_PASSWORD: smoke
+    DB_DATABASE_NAME: immich
+    REDIS_HOSTNAME: redis
