@@ -1,0 +1,13 @@
+description: Tautulli on distroless Python with bundled dependencies, bytecode built in, no shell
+source: https://github.com/Tautulli/Tautulli
+licence: GPL-3.0-only
+# renovate: datasource=github-releases depName=Tautulli/Tautulli
+version: 2.19.2
+revision: 1
+compare: ghcr.io/tautulli/tautulli:v{version}
+compare-port: 8181
+visibility: public
+smoke:
+  port: 8181
+  path: /status
+  timeout: 90
