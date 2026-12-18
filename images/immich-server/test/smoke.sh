@@ -7,9 +7,13 @@ trap 'echo "smoke check failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 ref="${IMAGE_REF:?}"
 run() { docker run --rm --entrypoint "$@"; }
 
-run ffmpeg "$ref" -hide_banner -encoders 2> /dev/null | grep -q libx264
-run ffmpeg "$ref" -hide_banner -encoders 2> /dev/null | grep -q libsvtav1
-run ffmpeg "$ref" -hide_banner -hwaccels 2> /dev/null | grep -q vaapi
+# Captured, not piped: grep -q closing early would fail the pipeline (pipefail) with a SIGPIPE.
+ff() { out="$(run ffmpeg "$ref" -hide_banner "$1" 2>&1)" || { echo "ffmpeg $1 failed: ${out:0:600}" >&2; exit 1; }; }
+ff -encoders
+grep -q libx264 <<< "$out" || { echo "no libx264: ${out:0:600}" >&2; exit 1; }
+grep -q libsvtav1 <<< "$out" || { echo "no libsvtav1" >&2; exit 1; }
+ff -hwaccels
+grep -q vaapi <<< "$out" || { echo "no vaapi: $out" >&2; exit 1; }
 run ffprobe "$ref" -version > /dev/null
 for v in 14 15 16 17 18; do
   for b in pg_dump pg_dumpall psql; do
