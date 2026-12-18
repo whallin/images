@@ -13,24 +13,24 @@ ARG BASE=gcr.io/distroless/nodejs22-debian13@sha256:985b7a195968208e02e7af9713e0
 
 FROM ghostfolio/ghostfolio:3.106.0@sha256:0a1563c364c045fc4fc416a29c2e80c098fc6ab38364e7579f563b6aa680945b AS upstream
 
-# ---- prune: production dependencies plus the Prisma CLI, then what a running server never reads ----
+# ---- prune: the API's runtime closure of node_modules (see prune.mjs) plus the Prisma CLI, and the
+# files a running server never reads ----
 FROM upstream AS prune
 USER root
 WORKDIR /ghostfolio/apps/api
+COPY prune.mjs /tmp/prune.mjs
 RUN <<'PRUNE'
 #!/bin/sh
 set -eu
-node -v
 du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/before (KiB): /'
-ls -la /ghostfolio/apps/api /ghostfolio/apps/api/prisma | head -60
-cat /ghostfolio/apps/api/.config/prisma.ts
-prisma_version=$(node -p "require('./package.json').devDependencies.prisma")
-npm prune --omit=dev --no-audit --no-fund
-npm install --no-save --no-audit --no-fund --omit=dev "prisma@$prisma_version"
-du -sk /ghostfolio/apps/api/node_modules | sed 's/^/after prune (KiB): /'
-ls node_modules/.prisma/client | head -30
-du -k -d1 node_modules | sort -rn | head -25
-find node_modules/@prisma/engines node_modules/prisma -maxdepth 2 | head -40
+node /tmp/prune.mjs prisma @prisma/config @prisma/client @prisma/adapter-pg pg dotenv dotenv-expand
+find node_modules -type f \( -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.map' \
+  -o -name '*.md' -o -name '*.markdown' \) -delete
+rm -f main.js.map
+du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/after (KiB): /'
+du -k -d1 node_modules | sort -rn | head -30
+find node_modules/@prisma/engines node_modules/prisma node_modules/.prisma -maxdepth 2 | head -40
+find node_modules -name '*.node' -o -name 'schema-engine*' -o -name 'libquery*' | head -20
 PRUNE
 
 # ---- final ----
