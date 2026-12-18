@@ -3,6 +3,7 @@
 # ffmpeg codecs, pg client tools for every shipped major, sharp/libvips formats, exiftool (perl), the
 # non-root user and the absence of a shell. IMAGE_REF is set by scripts/smoke.sh.
 set -euo pipefail
+trap 'echo "smoke check failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 ref="${IMAGE_REF:?}"
 run() { docker run --rm --entrypoint "$@"; }
 
