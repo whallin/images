@@ -1,0 +1,17 @@
+description: keeper.sh calendar sync (api, cron, worker and web) repacked onto distroless with a static Go supervisor instead of s6-overlay on Debian
+source: https://github.com/ridafkih/keeper.sh
+licence: AGPL-3.0-only
+# renovate: datasource=docker depName=ghcr.io/ridafkih/keeper-services
+version: 2.34.15
+revision: 1
+compare: ghcr.io/ridafkih/keeper-services:{version}
+compare-port: 3000
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 3000
+  path: /
+  timeout: 90
+  env:
+    BETTER_AUTH_SECRET: smoke-test-secret-0123456789abcdef0123456789
+    BETTER_AUTH_URL: http://localhost:3000
