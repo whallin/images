@@ -12,12 +12,12 @@ set -eu
 du -xsk / | sed 's/^/size before (KiB): /'
 echo "=== tempio users"; grep -rIl tempio / --exclude-dir=proc --exclude-dir=sys --exclude-dir=site-packages --exclude-dir=nmap 2>/dev/null | head
 echo "=== where Trivy sees old Python packages"
-find / -xdev -type d \( -name 'setuptools-70*' -o -name 'msgpack*' -o -name 'urllib3*' -o -name 'oauthlib*' \) 2>/dev/null
+find / -xdev \( -name '*70.3.0*' -o -name 'msgpack*' -o -name 'urllib3*' -o -name 'oauthlib*' \) 2>/dev/null
 uv pip list 2>/dev/null | grep -i -E '^(msgpack|urllib3|oauthlib|setuptools|requests-oauthlib) '
 echo "=== security updates"
 apk upgrade --no-cache
 rm -rf /var/cache/apk/*
-uv pip install -U msgpack urllib3 setuptools 2>&1 | tail -12
+uv pip install -U pip setuptools 2>&1 | tail -12
 uv pip check 2>&1 | tail -8 || true
 rm -f /usr/bin/tempio
 du -xsk / | sed 's/^/size after upgrades (KiB): /'

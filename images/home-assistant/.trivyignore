@@ -1,13 +1,26 @@
-# go2rtc (camera streaming sidecar, listens on loopback only) is a prebuilt Go binary from the upstream
-# image; these stdlib/x/net fixes need a go2rtc rebuild by Home Assistant. Dropped when the next upstream
-# image ships a rebuilt binary.
+# go2rtc (camera streaming sidecar) is a prebuilt Go binary from the upstream image. The next six are
+# Go stdlib / x/net fixes that need a go2rtc rebuild by the Home Assistant project; drop them when an
+# upstream image ships a rebuilt binary.
 CVE-2026-97044
+# go2rtc, see above.
 CVE-2026-97047
+# go2rtc, see above.
 CVE-2026-97048
+# go2rtc, see above.
 CVE-2026-97049
+# go2rtc, see above.
 CVE-2026-97050
+# go2rtc, see above.
 CVE-2026-97053
-# oauthlib 3.3.1 -> 4.0 is a major release; Home Assistant's requests-oauthlib integrations are pinned
-# to 3.x by upstream, so the bump is left to them.
+# oauthlib 3.3.1 -> 4.0 is a major release; upstream pins requests-oauthlib integrations to 3.x.
 CVE-2026-118669
+# oauthlib, see above.
 CVE-2026-49272
+# msgpack 1.1.2 is the copy vendored inside pip; the msgpack Home Assistant imports is already 1.2.4.
+CVE-2026-114613
+# pip's vendored msgpack, see above.
+GHSA-6v7p-g79w-8964
+# urllib3 2.7.0 is the copy vendored inside pip; the urllib3 Home Assistant imports is already 2.8.x.
+CVE-2026-97687
+# pip's vendored urllib3, see above.
+CVE-2026-97689
