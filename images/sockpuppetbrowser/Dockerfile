@@ -10,11 +10,15 @@ FROM dgtlmoon/sockpuppetbrowser:0.0.5@sha256:71fed9b1de8de865a8f30c61e6d8d129de1
 
 FROM upstream AS prune
 USER root
+# Upstream's image is a month old and Trivy fails on fixable bookworm HIGH findings in it, so the stage first
+# applies Debian's security updates (apt-get upgrade, nothing new installed), as the gotenberg recipe does.
 # Removed: docs, man pages, locale data, apt/dpkg caches and the apt tools, Chrome's UI translations other
 # than en-US and sv (Chrome falls back to en-US), Mesa's LLVM software rasterizer and DRI drivers (the proxy
 # always starts Chrome with --disable-gpu, which uses Chrome's bundled SwiftShader), and pip/setuptools
 # inside the venv (the proxy's own bytecode caches stay). setuid bits are cleared except Chrome's sandbox helper.
 RUN set -eux; \
+    apt-get update -qq; \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq --no-install-recommends; \
     rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
       /var/lib/apt/lists /var/cache/apt /var/cache/debconf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
       /usr/lib/*-linux-gnu/libLLVM* /usr/lib/*-linux-gnu/libgallium* /usr/lib/*-linux-gnu/libz3* /usr/lib/*-linux-gnu/dri \
