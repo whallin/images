@@ -2,7 +2,8 @@
 // (checksummed ADDs in the Dockerfile): every installed copy of that name with the same major (0.x: same
 // minor window is not required, only < the fixed version) and a lower version. Then checks that every package
 // it touched still finds all of its declared dependencies, so a fix that needs a new dependency fails the build
-// instead of the server.
+// instead of the server. /new/<name>-<version>.tgz packages (dependencies those fixes added) are
+// installed first when absent.
 // Run from the api directory.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -41,6 +42,21 @@ for (const f of fs.readdirSync('/fix').filter((n) => n.endsWith('.tgz'))) {
     if (cur.split('.')[0] !== fixed.version.split('.')[0] || cmp(cur, fixed.version) >= 0) continue;
     console.log(`${dir.slice(nm.length + 1)}: ${cur} -> ${fixed.version}`);
     for (const e of fs.readdirSync(dir)) if (e !== 'node_modules') fs.rmSync(path.join(dir, e), { recursive: true, force: true });
+    fs.cpSync(tmp, dir, { recursive: true });
+    touched.push(dir);
+  }
+}
+
+// Dependencies a fixed release added: installed at the top level when the package is not there yet.
+if (fs.existsSync('/new')) {
+  for (const f of fs.readdirSync('/new').filter((n) => n.endsWith('.tgz'))) {
+    const tmp = fs.mkdtempSync('/tmp/new-');
+    execFileSync('tar', ['-xzf', path.join('/new', f), '-C', tmp, '--strip-components=1']);
+    const name = read(tmp).name;
+    const dir = path.join(nm, name);
+    if (fs.existsSync(path.join(dir, 'package.json'))) continue;
+    console.log(`${name}: added ${read(tmp).version}`);
+    fs.mkdirSync(path.dirname(dir), { recursive: true });
     fs.cpSync(tmp, dir, { recursive: true });
     touched.push(dir);
   }
