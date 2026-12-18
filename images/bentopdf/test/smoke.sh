@@ -45,7 +45,8 @@ r="$(hdr "$(b /../../etc/passwd)")"; need '^HTTP/1.1 \(404\|400\|301\)' "$r" "tr
 r="$(hdr -X POST "$(b /)")"; need '^HTTP/1.1 405' "$r" "POST"
 
 # the docs have their own CSP and fall back to the docs index
-r="$(hdr "$(b /docs/)")"; need '^HTTP/1.1 200' "$r" "/docs/"; need "script-src 'self' 'sha256-" "$r" "docs CSP"
+r="$(hdr "$(b /docs/)")"; need '^HTTP/1.1 301' "$r" "/docs/ slash"
+r="$(hdr "$(b /docs)")"; need '^HTTP/1.1 200' "$r" "/docs"; need "script-src 'self' 'sha256-" "$r" "docs CSP"
 r="$(hdr "$(b /docs/no-such-page)")"; need '^HTTP/1.1 200' "$r" "docs fallback"
 
 # a JS asset from the page: long cache, cross-origin isolation headers, and a byte range
