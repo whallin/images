@@ -1,4 +1,0 @@
-# fast-xml-parser 5.4.2 (upstream's lockfile): numeric entity expansion limit bypass (DoS on attacker-supplied
-# XML). The fixed 5.5.x adds a new dependency (path-expression-matcher), which cannot be dropped into
-# upstream's node_modules without installing it too; it parses XML from calendar providers only.
-CVE-2026-33036

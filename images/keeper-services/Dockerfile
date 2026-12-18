@@ -21,6 +21,10 @@ ADD --checksum=sha256:7d3f3ca7848fb03438ce3311c11ca1b460e76514b1279725f5e75c43a2
 ADD --checksum=sha256:d69c04f1a100fc76ff8898cf76d448d311982710263ee7dc9117acf9836bee7f https://registry.npmjs.org/image-size/-/image-size-2.0.3.tgz /fix/image-size.tgz
 ADD --checksum=sha256:515b5ab666558ed9a117483a310892aede54a68dd78f2d8db6604513e578571c https://registry.npmjs.org/picomatch/-/picomatch-4.0.4.tgz /fix/picomatch.tgz
 ADD --checksum=sha256:f1e893d50ffcf6822c5cc1f5bcecf7b7967ecab3c4172133f8ed0a258c038b7f https://registry.npmjs.org/defu/-/defu-6.1.5.tgz /fix/defu.tgz
+ADD --checksum=sha256:3e98bc34f56eac049f3bcc5c49927d7b064d3c997fc2a737f630e50c8f689aca https://registry.npmjs.org/fast-xml-parser/-/fast-xml-parser-5.5.6.tgz /fix/fast-xml-parser.tgz
+ADD --checksum=sha256:4190b78c044077f3d3f3d867d3bb320f932b6b547d0734541e60fff1dca2d1ac https://registry.npmjs.org/fast-xml-builder/-/fast-xml-builder-1.1.7.tgz /fix/fast-xml-builder.tgz
+# New dependency of the two fast-xml-* releases above (no dependencies of its own).
+ADD --checksum=sha256:a501b52ebf8236b2264e98b23000ca67e30d0d6cbb2815a041e8b2c0e3818a36 https://registry.npmjs.org/path-expression-matcher/-/path-expression-matcher-1.6.2.tgz /new/path-expression-matcher.tgz
 RUN <<'PRUNE'
 #!/bin/sh
 set -eu
@@ -29,13 +33,18 @@ du -sk /app | sed 's/^/app before (KiB): /'
 # lightningcss and the Go standard library inside esbuild's binaries), drizzle-kit (the migrator is drizzle-orm),
 # tsx, Bun's type declarations. A missing import would fail the smoke test (web SSR, api, migrations).
 for p in esbuild @esbuild @esbuild-kit drizzle-kit tsx vite rolldown @rolldown lightningcss \
-  lightningcss-linux-x64-gnu lightningcss-linux-x64-musl bun-types; do
+  lightningcss-linux-x64-gnu lightningcss-linux-x64-musl bun-types postcss browserslist source-map-js \
+  caniuse-lite electron-to-chromium baseline-browser-mapping node-releases update-browserslist-db; do
   find /app/node_modules -type d -path "*/node_modules/$p" -prune -exec rm -rf {} +
 done
 find /app/node_modules -type f \( -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.map' \
   -o -name '*.md' -o -name '*.markdown' \) -delete
 find /app/node_modules -type d \( -name '.github' -o -name docs -o -name example -o -name examples \) -prune -exec rm -rf {} +
 find /app -name '*.map' -delete
+# nanoid 3 is postcss's; other majors stay.
+for d in $(find /app/node_modules -type d -path '*/node_modules/nanoid'); do
+  case "$(grep -m1 '"version"' "$d/package.json")" in *'"3.'*) rm -rf "$d" ;; esac
+done
 # Replace every copy of a package (the file name is the package name) with the fixed release.
 for t in /fix/*.tgz; do
   n="${t##*/}"; n="${n%.tgz}"
@@ -44,6 +53,8 @@ for t in /fix/*.tgz; do
     rm -rf "$d"; mkdir "$d"; tar -xzf "$t" -C "$d" --strip-components=1
   done
 done
+mkdir /app/node_modules/path-expression-matcher
+tar -xzf /new/path-expression-matcher.tgz -C /app/node_modules/path-expression-matcher --strip-components=1
 du -sk /app | sed 's/^/app after (KiB): /'
 du -k -d2 /app/node_modules | sort -rn | head -20
 PRUNE
