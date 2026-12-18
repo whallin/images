@@ -2,7 +2,7 @@
 # Immich machine learning, CPU only (onnxruntime), on distroless Python. The venv comes from upstream's uv.lock
 # (`uv sync --frozen --extra cpu`, no dev groups), tests, stubs, headers and unused onnxruntime tooling are dropped,
 # bytecode is built here, and start.py (no tini, no shell) execs the same gunicorn command as immich_ml/__main__.py.
-# Left out: the openvino/cuda/armnn/rknn/rocm device images, HEALTHCHECK, the i915 OpenVINO workaround.
+# Left out: watchfiles (dev reload), the openvino/cuda/armnn/rknn/rocm device images, HEALTHCHECK, the i915 OpenVINO workaround.
 
 # The builder's Python minor must match the distroless one (3.13).
 FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
@@ -25,8 +25,10 @@ WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=2 "immich-${VERSION}/machine-learning" \
  && test "$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)" = "${VERSION}"
 
+# watchfiles (uvicorn --reload only) is skipped: the lock pins 0.21.0, which has no cp313 wheel and would need a Rust
+# toolchain to build.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --extra cpu --no-dev --no-editable --no-install-project --no-progress
+    uv sync --frozen --extra cpu --no-dev --no-editable --no-install-project --no-install-package watchfiles --no-progress
 
 # Tests, stubs, headers, f2py and onnxruntime's training/quantization/transformers tooling are not imported by the
 # service. Bytecode is rebuilt unchecked-hash so the timestamps normalized below do not invalidate it.
