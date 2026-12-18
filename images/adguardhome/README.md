@@ -17,11 +17,18 @@ Alpine and its packages, the entrypoint shell script, upstream's root user. Noth
 
 ## Measured (CI)
 
-See the `measurements adguardhome` group in the CI run: MEASUREMENTS_PLACEHOLDER
+From CI (setup mode, no config):
+
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 40.6 | 0.23 | 11.2 |
+| `adguard/adguardhome:v1.0.2` | 77.4 | 0.14 | 11.5 |
+
+Smaller by about 47 percent and marginally lighter; ready time is slower (0.23 s against 0.14 s), probably the extra launcher exec and cold cache, not investigated.
 
 ## Gate
 
-`enforce`.
+`enforce`: better on size and idle memory, worse on ready time.
 
 ## Running it
 
