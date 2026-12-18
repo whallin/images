@@ -56,7 +56,14 @@ services:
 
 ## Measured results
 
-See the "measurements postgres" group in the CI smoke job (copied below after CI).
+CI smoke job, against `postgres:18.7-alpine`:
+
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 136.3 | 15.08 | 28.1 |
+| upstream | 301.7 | 15.22 | 28.3 |
+
+Gate: `enforce`; better on all three (size -55%, ready and memory marginally).
 
 ## Security exceptions
 
