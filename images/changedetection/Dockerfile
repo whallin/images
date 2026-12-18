@@ -21,7 +21,7 @@ ADD --checksum=sha256:1663274104476ba45a75e79d6d5b9cc70226a879b8a3ba06033735afb4
 RUN python3 -m venv /opt/venv \
  # feedgen is the one pure-Python sdist-only dependency.
  && /opt/venv/bin/pip install -q --no-binary feedgen /changedetection_io-${VERSION}-py3-none-any.whl \
- && /opt/venv/bin/pip uninstall -q -y pytest pytest-flask pytest-mock pytest-xdist iniconfig execnet pluggy \
+ && /opt/venv/bin/pip uninstall -q -y pytest pytest-flask pytest-mock pytest-xdist iniconfig execnet \
  # pip itself goes too: its vendored metadata lists packages Trivy would report, and nothing installs at runtime.
  && /opt/venv/bin/pip uninstall -q -y pip \
  && cd /opt/venv/lib/python3*/site-packages \
