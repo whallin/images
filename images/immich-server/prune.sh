@@ -70,11 +70,11 @@ ln -s start.mjs immich-admin
 ln -s healthcheck.mjs immich-healthcheck
 
 # Every kept binary and library must resolve (ldd needs the shell, so this runs before it is removed).
-missing=$(
-  find /usr/local/bin /usr/bin /usr/lib/jellyfin-ffmpeg /usr/lib/postgresql /usr/local/lib /usr/lib/x86_64-linux-gnu \
-    /usr/src/app -type f \( -perm -u+x -o -name '*.so*' -o -name '*.node' \) -print0 \
-    | xargs -0 -r -n 50 ldd 2> /dev/null | awk '/^\/.*:$/ {f=$0} /not found/ {print f, $0}' | sort -u || true
-)
+missing=""
+while IFS= read -r -d '' f; do
+  out=$(ldd "$f" 2> /dev/null | grep 'not found') && missing+="$f:${out//$'\n'/;}"$'\n'
+done < <(find /usr/local/bin /usr/bin /usr/lib/jellyfin-ffmpeg /usr/lib/postgresql /usr/local/lib /usr/lib/x86_64-linux-gnu \
+  /usr/src/app -type f \( -perm -u+x -o -name '*.so*' -o -name '*.node' \) -print0)
 if [[ -n $missing ]]; then
   echo "unresolved libraries (file: library; dlopen candidates, check each):" >&2
   echo "$missing" >&2
@@ -87,8 +87,13 @@ chmod 1777 /tmp
 
 # dpkg metadata (kept so scanners can read it) lists no package whose files are all gone.
 gone='^(apt|libapt-pkg7.0|bash|dash|coreutils|debianutils|diffutils|findutils|grep|sed|tar|wget|util-linux|login|passwd|mount|dpkg|bsdutils|hostname|ncurses-bin|sysvinit-utils|init-system-helpers)$'
-awk -v gone="$gone" 'BEGIN { RS = ""; ORS = "\n\n" } { split($0, l, "\n"); name = l[1]; sub(/^Package: /, "", name); if (name !~ gone) print }' \
-  /var/lib/dpkg/status > /var/lib/dpkg/status.new
+node -e '
+const fs = require("fs");
+const gone = new RegExp(process.argv[1]);
+const kept = fs.readFileSync("/var/lib/dpkg/status", "utf8").split(/\n\n+/)
+  .filter((p) => p && !gone.test(p.match(/^Package: (.*)$/m)?.[1] ?? ""));
+fs.writeFileSync("/var/lib/dpkg/status.new", kept.join("\n\n") + "\n\n");
+' "$gone"
 mv /var/lib/dpkg/status.new /var/lib/dpkg/status
 
 # Executables (last: the script itself needs the shell). Kept: ffmpeg/ffprobe/tini/pigz/gzip/perl (exiftool) and node, restic. No shell, apt or coreutils.
