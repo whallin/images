@@ -46,6 +46,7 @@ wait_for() {   # wait_for <path> <expected body prefix>
   fail "GET $1 did not return '$2'"
 }
 
+echo "== 1. bundled" >&2
 # 1. bundled config, hardened runtime
 docker run -d --name "$name" --user 99:99 --read-only --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1::8080 "$ref" > /dev/null
@@ -53,6 +54,7 @@ hp="$(docker port "$name" 8080/tcp)"; hp="${hp%%$'\n'*}"; hp="${hp##*:}"
 wait_for / ok
 docker rm -f "$name" > /dev/null
 
+echo "== 2. mounted" >&2
 # 2. mounted config
 cfg one
 docker run -d --name "$name" --user 99:99 --read-only --cap-drop ALL --security-opt no-new-privileges \
@@ -62,6 +64,7 @@ wait_for / one
 [[ "$(get /metrics)" == *haproxy_process_start_time_seconds* ]] || fail "no Prometheus metrics"
 started="$(docker inspect -f '{{.State.StartedAt}}' "$name")"
 
+echo "== 3. reload" >&2
 # 3. reload via the master: valid change is applied, invalid change is rejected and the old config serves
 cfg two
 docker kill -s USR2 "$name" > /dev/null
@@ -75,9 +78,11 @@ cfg three
 docker kill -s USR2 "$name" > /dev/null
 wait_for / three
 
+echo "== 4. graceful" >&2
 # 4. graceful stop through STOPSIGNAL
 docker stop -t 20 "$name" > /dev/null
 [[ "$(docker inspect -f '{{.State.ExitCode}}' "$name")" == 0 ]] || fail "unclean exit on stop"
+echo "== 5. privileged" >&2
 # 5. privileged port as uid 99 on the host network, certificates from a directory (crt <dir>)
 mkdir "$dir/certs"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=smoke.test -addext subjectAltName=DNS:smoke.test \
@@ -108,6 +113,7 @@ run443 /usr/local/sbin/haproxy-bind
 for _ in $(seq 1 100); do [[ "$(tls)" == secure ]] && break; sleep 0.2; done
 [[ "$(tls)" == secure ]] || fail "haproxy-bind did not serve TLS on :443 as uid 99"
 docker rm -f "$name" > /dev/null
+echo "== plain haproxy on :443" >&2
 run443 /usr/local/sbin/haproxy
 sleep 2
 [[ "$(docker inspect -f '{{.State.Running}}' "$name")" == false ]] || fail "plain haproxy bound :443 without the file capability"
