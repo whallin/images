@@ -37,7 +37,7 @@ wait_ping
 [[ "$(docker run --rm --name "$name-c" --network "$net" --user 999:999 --entrypoint valkey-cli "$ref" -h "$name" ping)" == PONG ]] \
   || fail "peer connection refused"
 
-# Persistence on the named volume: SHUTDOWN saves on SIGTERM-equivalent, a new container reloads it.
+# Persistence on the named volume: a SAVE writes dump.rdb, a new container reloads it.
 cli save > /dev/null || fail "SAVE failed (is /data writable by 999?)"
 docker rm -f "$name" > /dev/null
 run
