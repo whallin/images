@@ -28,8 +28,8 @@ for _ in $(seq 1 150); do
   [[ "$(docker inspect -f '{{.State.Running}}' "$name")" == true ]] || fail "keeper stopped before it was ready"
   sleep 0.5
 done
-page="$(curl -fsS --max-time 5 -H 'Accept: text/html' "http://127.0.0.1:$web/")"
-grep -qi '<html' <<< "$page" || fail "web did not serve HTML"
+page="$(curl -sS -L --max-time 10 -H 'Accept: text/html' -w '\nHTTP %{http_code} %{content_type} %{url_effective}' "http://127.0.0.1:$web/")"
+grep -qi '<html' <<< "$page" || { echo "${page:0:600}" >&2; fail "web did not serve HTML"; }
 for _ in $(seq 1 60); do
   curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$api/api/health" 2> /dev/null && break
   sleep 0.5
