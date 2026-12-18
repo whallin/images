@@ -67,7 +67,7 @@ LinuxServer's image starts as root, then drops to `PUID:PGID` (default 911:911; 
 already owned by whatever PUID:PGID was set, commonly 99:100 on Unraid. Run this image with the same numbers as
 `user: "99:100"` and no chown is needed. If the volume is owned by something else, either set `user:` to that
 owner or chown the directory to the user you pick (the image cannot chown for you: there is no root, no shell).
-`PUID`, `PGID`, `UMASK`, `TZ` (the app uses its own setting) are not read. The config (`nzbhydra.yml`) and the H2
+`PUID`, `PGID` and `UMASK` are not read. The config (`nzbhydra.yml`) and the H2
 database in `/config/data` are used as they are. Take a backup before the first start.
 
 With the default `1000:1000` and a named volume, Docker copies `/config`'s ownership from the image.
