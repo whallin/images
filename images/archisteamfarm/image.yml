@@ -1,0 +1,11 @@
+description: ArchiSteamFarm from the linux-x64 release on distroless cc, no .NET runtime image, ICU, shell or launcher script
+source: https://github.com/JustArchiNET/ArchiSteamFarm
+licence: Apache-2.0
+# renovate: datasource=github-releases depName=JustArchiNET/ArchiSteamFarm
+version: 7.0.0.12
+revision: 1
+compare: ghcr.io/justarchinet/archisteamfarm:{version}
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  settle: 15
