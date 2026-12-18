@@ -5,7 +5,7 @@
 # runtime around them is replaced. Upstream: debian:bookworm-slim + apt (curl, xz-utils, ca-certificates) +
 # s6-overlay + bash run scripts, running as root and dropping to uid 10001 per service.
 # Here: distroless cc (glibc + libstdc++ for Bun) and a ~2 MiB static Go supervisor (supervisor/main.go) that
-# does what the s6 tree does: migrations first, then api, cron, worker and web (restarted a second after
+# does what the s6 tree does (plus COMMIT_SHA from /commit-sha, upstream's ENV): migrations first, then api, cron, worker and web (restarted a second after
 # they exit), stopping them all on SIGTERM. Runs as 65532 (nothing is written to disk: state is in
 # PostgreSQL and Redis). No shell, curl, apt or HEALTHCHECK (check http://:3000/ from outside).
 # Ports: 3000 web, 3001 api. Needs DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL.
@@ -55,6 +55,9 @@ for t in /fix/*.tgz; do
 done
 mkdir /app/node_modules/path-expression-matcher
 tar -xzf /new/path-expression-matcher.tgz -C /app/node_modules/path-expression-matcher --strip-components=1
+# The services refuse to start without COMMIT_SHA, which upstream bakes in as an ENV (not inherited across
+# stages): keep its value in a file for the supervisor to export.
+printf '%s' "$COMMIT_SHA" > /commit-sha
 du -sk /app | sed 's/^/app after (KiB): /'
 du -k -d2 /app/node_modules | sort -rn | head -20
 PRUNE
@@ -74,6 +77,7 @@ FROM ${BASE}
 COPY --from=prune /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=prune /usr/share/icu-timezone /usr/share/icu-timezone
 COPY --from=prune /app /app
+COPY --from=prune /commit-sha /commit-sha
 COPY --from=supervisor /out/keeper-supervisor /usr/local/bin/keeper-supervisor
 WORKDIR /app
 ENV ENV=production \

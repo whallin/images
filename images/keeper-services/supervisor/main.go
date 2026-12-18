@@ -45,6 +45,12 @@ func command(dir string, args []string, defaults map[string]string) *exec.Cmd {
 	cmd.Dir = dir
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	cmd.Env = os.Environ()
+	if _, ok := os.LookupEnv("COMMIT_SHA"); !ok {
+		// Upstream bakes COMMIT_SHA in as an ENV and the services refuse to start without it.
+		if b, err := os.ReadFile("/commit-sha"); err == nil {
+			cmd.Env = append(cmd.Env, "COMMIT_SHA="+string(b))
+		}
+	}
 	for k, v := range defaults {
 		if _, ok := os.LookupEnv(k); !ok {
 			cmd.Env = append(cmd.Env, k+"="+v)
