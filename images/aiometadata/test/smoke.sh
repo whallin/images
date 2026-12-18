@@ -26,8 +26,8 @@ for _ in $(seq 1 300); do
 done
 curl -fsS "$url/health/ready" | grep -q '"status":"ready"' || fail "/health/ready is not ready"
 
-curl -fsS "$url/" | grep -qi '<html' || fail "configure UI not served"
-curl -fsS "$url/configure" | grep -qi '<html' || fail "/configure not served"
+curl -fsSL "$url/" | grep -qi '<html' || fail "configure UI not served"
+curl -fsSL "$url/configure" | grep -qi '<html' || fail "/configure not served"
 curl -fsS -D - -o /dev/null "$url/favicon.png" | grep -qi '^content-type: image/png' || fail "public/ not served"
 [[ "$(docker inspect -f '{{.Config.User}}' "$name")" == 65532:65532 ]] || fail "image user is not 65532:65532"
 docker logs "$name" 2>&1 | grep -qiE "cannot find module|ERR_DLOPEN|invalid ELF" && fail "a native module failed to load"
