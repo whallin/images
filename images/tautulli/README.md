@@ -18,11 +18,16 @@
 
 ## Measurements
 
-Filled in from CI (see PR).
+From CI (PR #2), against `ghcr.io/tautulli/tautulli:v2.19.2`:
+
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 111.1 | 1.11 | 59.7 |
+| upstream | 199.0 | 1.99 | 78.7 |
 
 ## Gate
 
-`enforce`.
+`enforce`; better on all three metrics.
 
 ## Running it
 
