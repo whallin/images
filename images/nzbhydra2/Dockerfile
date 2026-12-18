@@ -11,12 +11,12 @@ ARG SOURCE_DATE_EPOCH
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
- && apt-get install -y --no-install-recommends unzip
+ && apt-get install -y --no-install-recommends unzip upx-ucl
 ADD --checksum=sha256:2c8af0d759feb6eb2cd70ed7ce2e6fc8313fc83c8384502b10136fbaf838257f \
     https://github.com/theotherp/nzbhydra2/releases/download/v${VERSION}/nzbhydra2-${VERSION}-amd64-linux.zip /nzbhydra2.zip
 RUN mkdir -p /out/app/nzbhydra2 /out/config /out/tmp \
  && unzip -q /nzbhydra2.zip core readme.md changelog.md LICENSE -d /out/app/nzbhydra2 \
- && chmod 755 /out/app/nzbhydra2/core && chmod 1777 /out/tmp \
+ && upx -d -q /out/app/nzbhydra2/core && chmod 755 /out/app/nzbhydra2/core && chmod 1777 /out/tmp \
  && find /out -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 
 FROM gcr.io/distroless/static-debian13@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
