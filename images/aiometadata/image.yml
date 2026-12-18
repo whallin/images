@@ -14,3 +14,4 @@ smoke:
   timeout: 90
   env:
     HOST_NAME: http://localhost:3232
+    DATABASE_URI: sqlite://addon/data/db.sqlite
