@@ -16,7 +16,14 @@ Cloudflare Tunnel client built from the release source tarball on `scratch`. Ups
 
 ## Results
 
-Filled in from CI (see PR): size, ready time (oneshot `version`) and idle memory (not measured for oneshot) vs upstream.
+From CI (oneshot `version`, so idle memory is not measured). Gate: enforce, better on size and ready time.
+
+| | Size (MiB) | Ready (s) |
+| --- | ---: | ---: |
+| ours | 30.2 | 0.16 |
+| `cloudflare/cloudflared:2026.12.2` | 62.0 | 0.17 |
+
+The ready-time gap is noise; the win is size. Not verified: a real tunnel connection to Cloudflare's edge (CI has no token).
 
 ## Running it
 
