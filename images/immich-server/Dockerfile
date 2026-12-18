@@ -5,6 +5,9 @@ FROM ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb59663
 FROM scratch AS npm-patches
 ADD --checksum=sha256:b6a535ae5fa87f6cffc90fb213b43c2ea34fdc21dc7ccad3f25caaf009d7fcaa https://registry.npmjs.org/multer/-/multer-2.5.0.tgz /multer.tgz
 ADD --checksum=sha256:a765b5e63ab5c6b1b91a59072c88f7857b36f47b09c376762241d177279cdefd https://registry.npmjs.org/undici/-/undici-8.12.2.tgz /undici.tgz
+ADD --checksum=sha256:b8bd105a274ae9ca114f8c6ce4d9dbb0c764fe5118ba633c557e1703e297c587 https://registry.npmjs.org/ws/-/ws-8.23.0.tgz /ws.tgz
+ADD --checksum=sha256:50a920b701ec25e2e829a3dab064d3b9e15b88566681e4f1da1139854d527629 https://registry.npmjs.org/engine.io/-/engine.io-6.6.13.tgz /engine.io.tgz
+ADD --checksum=sha256:313c77944b719f68012fa3f114544bb0ca4e75b3107ce1954b8cbc6519b241ec https://registry.npmjs.org/systeminformation/-/systeminformation-5.33.16.tgz /systeminformation.tgz
 
 FROM upstream AS prune
 COPY --from=npm-patches / /npm-patches/

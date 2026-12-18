@@ -16,7 +16,8 @@ keep() { # keep <dir> <name>...: queue everything in <dir> except the named entr
 }
 
 # Security updates for the shared libraries Trivy flags (apt is still here, and removed below).
-want=(libopenexr-3-1-30 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssl3t64 openssl-provider-legacy)
+want=(libopenexr-3-1-30 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssl3t64 openssl-provider-legacy libc6 libc-bin libzstd1
+  postgresql-client-14 postgresql-client-15 postgresql-client-16 postgresql-client-17 postgresql-client-18 postgresql-client-19)
 dpkg-query -W "${want[@]}" >&2
 # ca-certificates is gone from the base, so use plain http (apt verifies the signatures itself).
 sed -i 's#https://#http://#' /etc/apt/sources.list /etc/apt/sources.list.d/* 2> /dev/null || true
@@ -39,6 +40,9 @@ patch_npm() { # patch_npm <name> <old version> <tarball>
 }
 patch_npm multer 2.4.0 /npm-patches/multer.tgz
 patch_npm undici 8.11.2 /npm-patches/undici.tgz
+patch_npm ws 8.21.3 /npm-patches/ws.tgz
+patch_npm engine.io 6.6.11 /npm-patches/engine.io.tgz
+patch_npm systeminformation 5.33.15 /npm-patches/systeminformation.tgz
 
 # Build metadata that upstream sets with ENV; the launcher reads it.
 env | grep '^IMMICH_' > /etc/immich-build.env
@@ -55,6 +59,9 @@ rm -rf /usr/share/{doc,man,info,locale,lintian,bash-completion,common-licenses,d
   /root /home /srv /mnt /media /boot
 find /usr /build /etc -xdev \( -name '*.a' -o -name '*.la' -o -name '*.pc' -o -name '*.pod' -o -name '*.h' \) -delete
 rm -rf /usr/local/lib/pkgconfig /usr/lib/x86_64-linux-gnu/pkgconfig /usr/lib/pkgconfig
+
+# Prebuilt addons for musl never load on this glibc image.
+find /usr/src/app -type f -name '*musl*.node' -delete
 
 # JS: no source maps, type declarations, docs or native build sources.
 find /usr/src/app /build -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \

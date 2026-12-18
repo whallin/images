@@ -1,0 +1,29 @@
+# tar 7.5.22 is only a dependency of node-gyp (native addon builds); the server never imports it, and
+# the fixes need a 7 -> 8 major bump that a repack cannot test.
+CVE-2026-140119
+CVE-2026-140118
+CVE-2026-140229
+CVE-2026-140230
+CVE-2026-140231
+CVE-2026-140234
+CVE-2026-140235
+CVE-2026-140236
+CVE-2026-140238
+CVE-2026-140239
+CVE-2026-140240
+CVE-2026-140241
+CVE-2026-140242
+CVE-2026-140244
+CVE-2026-140245
+CVE-2026-140246
+CVE-2026-140247
+CVE-2026-140248
+CVE-2026-140249
+CVE-2026-140250
+CVE-2026-140251
+CVE-2026-140252
+
+# github.com/klauspost/compress is compiled into FUTO's restic and restic-proxy binaries, which this
+# image copies from upstream unchanged; it cannot be rebuilt here. Fixed upstream in a later restic.
+CVE-2026-63209
+CVE-2026-116591
