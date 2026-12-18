@@ -60,9 +60,8 @@ set -eu
 du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/before (KiB): /'
 node /tmp/prune.mjs prisma @prisma/config @prisma/client @prisma/adapter-pg pg dotenv dotenv-expand
 node /tmp/patch.mjs
-# `prisma migrate deploy` does not use the dev server (@prisma/dev, PGlite), Studio, or the query compilers
-# of other databases.
-rm -rf node_modules/@electric-sql node_modules/@prisma/dev node_modules/@prisma/studio-core
+# The Prisma CLI loads @prisma/studio-core (and likely @prisma/dev) eagerly, so they stay. Query compilers of
+# other databases are never loaded.
 find node_modules/@prisma/client/runtime -type f \( -name '*.sqlite.*' -o -name '*.mysql.*' -o -name '*.sqlserver.*' \
   -o -name '*.cockroachdb.*' \) -delete
 find node_modules/prisma/build -type f \( -name 'query_compiler_*sqlite*' -o -name 'query_compiler_*mysql*' \
