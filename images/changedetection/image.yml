@@ -1,0 +1,12 @@
+description: changedetection.io (web page change monitor) from the release wheel in a venv on distroless python, without a browser or OpenCV
+source: https://github.com/dgtlmoon/changedetection.io
+licence: Apache-2.0
+# renovate: datasource=github-releases depName=dgtlmoon/changedetection.io
+version: 0.71.4
+revision: 1
+compare: ghcr.io/dgtlmoon/changedetection.io:{version}
+platforms: [linux/amd64]
+smoke:
+  port: 5000
+  path: /
+  timeout: 90
