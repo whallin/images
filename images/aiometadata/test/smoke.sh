@@ -16,7 +16,7 @@ trap 'docker rm -f "$name" &> /dev/null || :; smoke_down' EXIT
 fail() { docker logs "$name" >&2 || :; echo "$1" >&2; exit 1; }
 
 smoke_up
-docker run -d --name "$name" --network "$SMOKE_NETWORK" "${env_args[@]}" --read-only --cap-drop ALL \
+docker run -d --name "$name" --network "$SMOKE_NETWORK" "${env_args[@]}" -e HOST_NAME=http://localhost:3232 --read-only --cap-drop ALL \
   --security-opt no-new-privileges --tmpfs /app/addon/data:uid=65532,gid=65532 -p 127.0.0.1::3232 "$ref" > /dev/null
 hp="$(docker port "$name" 3232/tcp)"; hp="${hp%%$'\n'*}"; url="http://127.0.0.1:${hp##*:}"
 for _ in $(seq 1 300); do

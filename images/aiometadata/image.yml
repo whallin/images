@@ -12,3 +12,5 @@ smoke:
   port: 3232
   path: /health/live
   timeout: 90
+  env:
+    HOST_NAME: http://localhost:3232
