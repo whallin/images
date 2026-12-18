@@ -1,0 +1,16 @@
+description: VERT web frontend (static SvelteKit site with in-browser WASM converters), built from source and served by a small static server on scratch
+source: https://github.com/VERT-sh/VERT
+licence: AGPL-3.0-only
+# VERT has no tags or releases: version is the pinned commit's date, COMMIT the full SHA (bump both together).
+version: 2026.11.26
+revision: 1
+compare: ghcr.io/vert-sh/vert:latest
+compare-port: 80
+gate: enforce
+build-args:
+  COMMIT: 5f014fb6fc9fadf17ac226741dd25058a6092c96
+platforms: [linux/amd64]
+smoke:
+  port: 8080
+  path: /
+  timeout: 60
