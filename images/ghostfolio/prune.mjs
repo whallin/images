@@ -1,7 +1,6 @@
 // Keeps only the node_modules packages the API can load: the closure of the packages main.js requires
 // (webpack leaves every dependency external), the Prisma CLI (migrations) and the seed's imports, following
-// dependencies and optionalDependencies (peers are not followed: the packages
-// that need one list it in the same package.json, so main.js or the roots already pull it in). upstream's package.json is one for the
+// dependencies, optionalDependencies and required (non-optional) peerDependencies. upstream's package.json is one for the
 // whole monorepo, so the Angular client, Nx, Jest and friends are in node_modules too and are dropped here.
 // Run from the api directory: node prune.mjs <extra root package>...
 import fs from 'node:fs';
@@ -35,6 +34,12 @@ const visit = (dir) => {
       const r = resolveFrom(dir, dep);
       if (r) visit(r);
     }
+  }
+  // Required peers are loaded by the package (@nestjs/cache-manager needs cache-manager); optional ones are not.
+  for (const dep of Object.keys(pj.peerDependencies ?? {})) {
+    if (pj.peerDependenciesMeta?.[dep]?.optional) continue;
+    const r = resolveFrom(dir, dep);
+    if (r) visit(r);
   }
 };
 const missing = [];

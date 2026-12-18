@@ -53,13 +53,14 @@ ADD --checksum=sha256:817d539f17b5c53295c82f50380c4c79608a15d70f753d26496cdf1a19
 ADD --checksum=sha256:bd973652f0df84d3d956b8c18a6ad3a88c2796b4e35aa86d0814ce88cf593a45 https://registry.npmjs.org/async-generator-function/-/async-generator-function-1.0.0.tgz /new/async-generator-function-1.0.0.tgz
 ADD --checksum=sha256:dc1c74e3f1179a6271f84747d72c89f258aa46ad3e6464fae0e41737a7f0ef7b https://registry.npmjs.org/has-tostringtag/-/has-tostringtag-1.0.2.tgz /new/has-tostringtag-1.0.2.tgz
 ADD --checksum=sha256:94082454f05d3cac93e9709306c2bff175da0cb890ceba470fa80c906a17de0f https://registry.npmjs.org/proxy-from-env/-/proxy-from-env-1.1.0.tgz /new/proxy-from-env-1.1.0.tgz
-COPY prune.mjs patch.mjs /tmp/
+COPY prune.mjs patch.mjs verify.mjs /tmp/
 RUN <<'PRUNE'
 #!/bin/sh
 set -eu
 du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/before (KiB): /'
 node /tmp/prune.mjs prisma @prisma/config @prisma/client @prisma/adapter-pg pg dotenv dotenv-expand
 node /tmp/patch.mjs
+node /tmp/verify.mjs
 # The Prisma CLI loads @prisma/studio-core (and likely @prisma/dev) eagerly, so they stay. Query compilers of
 # other databases are never loaded.
 find node_modules/@prisma/client/runtime -type f \( -name '*.sqlite.*' -o -name '*.mysql.*' -o -name '*.sqlserver.*' \
