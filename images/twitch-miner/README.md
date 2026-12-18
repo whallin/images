@@ -19,7 +19,12 @@
 
 ## Measurements (CI, uncompressed image size)
 
-MEASUREMENTS
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours (placeholder `run.py`, idle) | 198.0 | 10.09 (settle time) | 8.3 |
+| `rdavidoff/twitch-channel-points-miner-v2:latest` | 1436.3 | n/a | n/a |
+
+Gate: `enforce`, better on size (7x smaller). Upstream's image has no `run.py` and exits at once, so it has no ready time or memory to compare; ours measures the settle time, not a real startup. Idle memory with a real miner session was not measured. pandas and numpy dominate the remaining size.
 
 ## Running it
 
