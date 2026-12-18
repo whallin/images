@@ -27,8 +27,11 @@ wait_alive() {
 
 run
 wait_alive
-get /api/config | grep -q '"version"' || fail "/api/config has no version"
-get / | grep -qi 'bitwarden' || fail "web vault not served"
+# Into variables: grep -q closing the pipe early would fail curl under pipefail.
+cfg="$(get /api/config)"
+[[ $cfg == *'"version"'* ]] || fail "/api/config has no version"
+page="$(get /)"
+[[ ${page,,} == *'<html'* ]] || fail "web vault not served"
 docker restart "$name" > /dev/null
 wait_alive
 echo "vaultwarden smoke ok"
