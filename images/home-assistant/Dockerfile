@@ -13,6 +13,8 @@ du -xsk / | sed 's/^/size before (KiB): /'
 echo "=== tempio users"; grep -rIl tempio / --exclude-dir=proc --exclude-dir=sys --exclude-dir=site-packages --exclude-dir=nmap 2>/dev/null | head
 echo "=== where Trivy sees old Python packages"
 find / -xdev \( -name '*70.3.0*' -o -name 'msgpack*' -o -name 'urllib3*' -o -name 'oauthlib*' \) 2>/dev/null
+grep -rl -E '^(Name: setuptools|Version: 70\.3\.0)' / --include=METADATA --include=PKG-INFO 2>/dev/null | head
+find / -xdev -name '*.whl' 2>/dev/null | head
 uv pip list 2>/dev/null | grep -i -E '^(msgpack|urllib3|oauthlib|setuptools|requests-oauthlib) '
 echo "=== security updates"
 apk upgrade --no-cache
