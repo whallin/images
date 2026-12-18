@@ -5,7 +5,7 @@ FROM ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb59663
 FROM upstream AS prune
 COPY prune.sh /prune.sh
 COPY --chmod=0755 start.mjs healthcheck.mjs /usr/src/app/server/bin/
-RUN /prune.sh && rm /prune.sh
+RUN /prune.sh
 
 FROM scratch
 COPY --from=prune / /

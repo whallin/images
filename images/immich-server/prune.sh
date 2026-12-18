@@ -3,19 +3,22 @@
 # or read, checks the shared-library closure, then removes the shell tooling itself.
 set -euo pipefail
 
-keep() { # keep <dir> <name>...: delete everything in <dir> except the named entries
+doomed=()
+keep() { # keep <dir> <name>...: queue everything in <dir> except the named entries for deletion
   local dir=$1 f n k
   shift
   for f in "$dir"/* "$dir"/.[!.]*; do
     [[ -e $f || -L $f ]] || continue
     n=${f##*/}
     for k in "$@"; do [[ $n == "$k" ]] && continue 2; done
-    rm -rf -- "$f"
+    doomed+=("$f")
   done
 }
 
 # Build metadata that upstream sets with ENV; the launcher reads it.
 env | grep '^IMMICH_' > /etc/immich-build.env
+
+rm -rf /usr/lib/postgresql/*/lib/bitcode
 
 # Docs, locales, headers, static libraries, package-manager state, dev tooling.
 rm -rf /usr/share/{doc,man,info,locale,lintian,bash-completion,common-licenses,doc-base,menu,apport} \
@@ -45,10 +48,10 @@ ln -s healthcheck.mjs immich-healthcheck
 missing=$(
   find /usr/local/bin /usr/bin /usr/lib/jellyfin-ffmpeg /usr/lib/postgresql /usr/local/lib /usr/lib/x86_64-linux-gnu \
     /usr/src/app -type f \( -perm -u+x -o -name '*.so*' -o -name '*.node' \) -print0 \
-    | xargs -0 -r ldd 2> /dev/null | grep 'not found' | sort -u || true
+    | xargs -0 -r -n 50 ldd 2> /dev/null | awk '/^\/.*:$/ {f=$0} /not found/ {print f, $0}' | sort -u || true
 )
 if [[ -n $missing ]]; then
-  echo "unresolved libraries (dlopen candidates, check each):" >&2
+  echo "unresolved libraries (file: library; dlopen candidates, check each):" >&2
   echo "$missing" >&2
 fi
 
@@ -62,4 +65,6 @@ keep /usr/bin tini ffmpeg ffprobe pigz unpigz gzip perl perl5.40.1 env
 keep /usr/sbin
 keep /usr/local/bin node restic restic-proxy
 for v in /usr/lib/postgresql/*; do keep "$v/bin" pg_dump pg_dumpall psql; done
-rm -rf /usr/lib/postgresql/*/lib/bitcode
+
+# One last rm: it deletes the shell tooling (and this script) while it runs.
+rm -rf -- "${doomed[@]}" /prune.sh
