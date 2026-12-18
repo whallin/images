@@ -1,0 +1,12 @@
+description: Home Assistant Core repacked from the official image, pruned and flattened onto scratch
+source: https://github.com/home-assistant/core
+licence: Apache-2.0
+# renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
+version: 2026.12.2
+revision: 1
+compare: ghcr.io/home-assistant/home-assistant:{version}
+platforms: [linux/amd64]
+smoke:
+  port: 8123
+  path: /
+  timeout: 300
