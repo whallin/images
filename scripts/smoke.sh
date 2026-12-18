@@ -25,7 +25,14 @@ for v in ${!img_smoke_env_*}; do env_args+=(-e "${v#img_smoke_env_}=${!v}"); don
 run_args=()
 for v in ${!img_smoke_args_*}; do run_args+=("${!v}"); done
 
-trap 'docker rm -f "smoke-$name" "smoke-$name-up" &> /dev/null || :' EXIT
+# The summary is not readable through the API, so the measurements are echoed into the job log too.
+mark=0; [[ -f $summary ]] && mark="$(stat -c %s "$summary")"
+cleanup() {
+  docker rm -f "smoke-$name" "smoke-$name-up" &> /dev/null || :
+  [[ -f $summary ]] && { echo "::group::measurements $name"; tail -c +$((mark + 1)) "$summary"; echo "::endgroup::"; }
+  return 0
+}
+trap cleanup EXIT
 
 # Microseconds since the epoch, without a fork.
 now() { local t="${EPOCHREALTIME/[.,]/}"; echo "$t"; }
