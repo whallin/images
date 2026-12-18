@@ -50,9 +50,9 @@ apt-get update -qq
 # Security updates newer than the pinned base image, applied by unpacking them over it below.
 mkdir -p /dl-up/partial
 apt-get dist-upgrade -qq -y --no-install-recommends --download-only -o Dir::Cache::archives=/dl-up
-# ca-certificates for the https repository, locales for the en_US sources localedef compiles.
-apt-get install -qq -y --no-install-recommends ca-certificates locales > /dev/null
-echo 'deb [signed-by=/etc/apt/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main' \
+# http: the index is signed, and ca-certificates would hide libssl3 (missing in the slim base)
+# from the download below.
+echo 'deb [signed-by=/etc/apt/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main' \
   > /etc/apt/sources.list.d/pgdg.list
 apt-get update -qq
 # Into its own directory: the shared cache mount may hold packages of other builds.
@@ -72,6 +72,9 @@ for f in *.deb; do
     *) cp "$f" /debs/ ;;
   esac
 done
+# Only after the downloads, so what it pulls in does not hide a missing dependency from them.
+# locales is only here for the en_US sources localedef compiles.
+apt-get install -qq -y --no-install-recommends locales > /dev/null
 # Only the locale a data directory could name besides C.utf8 (in glibc): en_US.utf8, which is what
 # the official image's initdb picked from LANG.
 localedef --no-archive -i en_US -c -f UTF-8 en_US.UTF-8
