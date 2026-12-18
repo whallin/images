@@ -21,7 +21,12 @@ Left out: `HEALTHCHECK`, busybox, arm64 (this repository builds linux/amd64 only
 
 ## Measured (CI, amd64 runner)
 
-MEASURED
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 227.1 | 17.32 | 433.7 |
+| `ghcr.io/viren070/aiostreams:v2.39.2` | 449.1 | 17.23 | 372.5 |
+
+Gate: `enforce`, better on size only (about half). Ready time is on par. The gate samples memory 5 s after ready, while the server is still loading its datasets, and that number swings by 100 MB or more between runs of the same image (312 to 455 MiB for upstream across CI runs). In a separate comparison of both images, 28 s after start, ours was at 135-175 MiB and upstream at 178-203 MiB (two runs each, with the mimalloc delay settings above); 8 s after start ours was 40 MiB higher (280-335 vs 246-292 MiB). Treat idle memory as on par, with a higher transient peak at startup.
 
 ## Running it
 
