@@ -1,0 +1,94 @@
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140119
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140118
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140229
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140230
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140231
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140234
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140235
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140236
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140238
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140239
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140240
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140241
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140242
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140244
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140245
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140246
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140247
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140248
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140249
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140250
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140251
+# tar is only a node-gyp dependency, never imported by the server; fixes need a 7 to 8 major bump
+CVE-2026-140252
+# klauspost/compress is compiled into the unchanged upstream restic binaries; cannot rebuild here
+CVE-2026-63209
+# klauspost/compress is compiled into the unchanged upstream restic binaries; cannot rebuild here
+CVE-2026-116591
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-39821
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-46600
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-78659
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-78660
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-78669
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-78663
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97032
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-78661
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97045
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97044
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97047
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97054
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97048
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97050
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97049
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-97053
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-84445
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-84303
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-84304
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-56851
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-56852
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+CVE-2026-56854
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+GHSA-hrxh-6v49-42gf
