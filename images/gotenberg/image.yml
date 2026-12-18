@@ -1,0 +1,13 @@
+description: Gotenberg 8 document conversion API (Chromium, LibreOffice writer, calc and impress) on Debian slim
+source: https://github.com/gotenberg/gotenberg
+licence: MIT
+# renovate: datasource=github-releases depName=gotenberg/gotenberg extractVersion=^v(?<version>8\..+)$
+version: 8.40.0
+revision: 1
+compare: gotenberg/gotenberg:{version}
+compare-port: 3000
+platforms: [linux/amd64]
+smoke:
+  port: 3000
+  path: /health
+  timeout: 90
