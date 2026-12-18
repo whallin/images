@@ -2,7 +2,7 @@
 # Actual Budget sync server (MIT) from the npm release of @actual-app/sync-server, which bundles the
 # built web client (@actual-app/web) as a dependency, on distroless Node. Upstream ships the same
 # server on node:24-alpine and builds the whole yarn monorepo; here only the production dependency
-# closure is installed. The native addons (better-sqlite3, argon2, bcrypt) are glibc builds, which is
+# closure is installed, with the prebuilt addons of other platforms and the SQLite sources dropped. The native addons (better-sqlite3, argon2, bcrypt) are glibc builds, which is
 # what distroless nodejs is; no shell, tini or package manager in the final stage.
 #   node build/app.js    (cwd the package dir)   runs migrations, then serves on :5006; data in /data
 # Node as PID 1 ignores SIGTERM without a handler, so stop.mjs (preloaded) exits on SIGTERM/SIGINT.
@@ -23,9 +23,11 @@ RUN --mount=type=cache,target=/root/.npm \
     npm install --omit=dev --no-audit --no-fund --loglevel=error /src.tgz \
  && find node_modules -type d \( -name test -o -name tests -o -name docs -o -name .github \) -prune -exec rm -rf {} + \
  && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.md' -o -name '*.markdown' \) -delete \
- && find node_modules -path '*/prebuilds/*' -prune -print | sort \
- && find node_modules -name '*.node' | sort \
- && du -sk node_modules/* node_modules/@actual-app/* | sort -n | tail -15
+ && rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src node_modules/better-sqlite3/binding.gyp \
+ && find node_modules/better-sqlite3/prebuilds -type f ! -name linux-x64.node -delete \
+ && find node_modules/argon2/prebuilds node_modules/bcrypt/prebuilds -mindepth 1 -maxdepth 1 ! -name linux-x64 -exec rm -rf {} + \
+ && find node_modules/argon2/prebuilds node_modules/bcrypt/prebuilds -name '*.musl.node' -delete \
+ && node -e "import('better-sqlite3').then(m=>new m.default(':memory:')).then(()=>import('argon2')).then(()=>import('bcrypt')).then(()=>console.log('native addons load'))"
 RUN mkdir /data
 
 # ---- final ----
