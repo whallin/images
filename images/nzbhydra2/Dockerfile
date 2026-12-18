@@ -17,6 +17,7 @@ ADD --checksum=sha256:2c8af0d759feb6eb2cd70ed7ce2e6fc8313fc83c8384502b10136fbaf8
 RUN mkdir -p /out/app/nzbhydra2 /out/config /out/tmp \
  && unzip -q /nzbhydra2.zip core readme.md changelog.md LICENSE -d /out/app/nzbhydra2 \
  && upx -d -q /out/app/nzbhydra2/core && chmod 755 /out/app/nzbhydra2/core && chmod 1777 /out/tmp \
+ && ldd /out/app/nzbhydra2/core | sed 's/^/LDD: /' && file /out/app/nzbhydra2/core 2>&1 | sed 's/^/FILE: /' || true \
  && find /out -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 
 FROM gcr.io/distroless/static-debian13@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
