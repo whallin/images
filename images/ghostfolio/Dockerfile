@@ -24,11 +24,17 @@ RUN <<'PRUNE'
 set -eu
 du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/before (KiB): /'
 node /tmp/prune.mjs prisma @prisma/config @prisma/client @prisma/adapter-pg pg dotenv dotenv-expand
+# `prisma migrate deploy` does not use the dev server (@prisma/dev, PGlite), Studio, or the query compilers
+# of other databases.
+rm -rf node_modules/@electric-sql node_modules/@prisma/dev node_modules/@prisma/studio-core
+find node_modules/prisma/build -type f \( -name 'query_compiler_*sqlite*' -o -name 'query_compiler_*mysql*' \
+  -o -name 'query_compiler_*sqlserver*' -o -name 'query_compiler_*cockroachdb*' \) -delete
 find node_modules -type f \( -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.map' \
   -o -name '*.md' -o -name '*.markdown' \) -delete
 rm -f main.js.map
 du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/after (KiB): /'
 du -k -d1 node_modules | sort -rn | head -30
+du -k -d2 node_modules/@prisma | sort -rn | head -12
 find node_modules/@prisma/engines node_modules/prisma node_modules/.prisma -maxdepth 2 | head -40
 find node_modules -name '*.node' -o -name 'schema-engine*' -o -name 'libquery*' | head -20
 PRUNE
