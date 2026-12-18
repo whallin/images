@@ -5,6 +5,9 @@
 #    there is (no smoke.port, smoke.settle or smoke.oneshot), starts the image with image.yml's
 #    `smoke` settings and waits for HTTP 2xx/3xx on smoke.path (without smoke.port: the container must
 #    keep running smoke.settle seconds, or exit 0 with smoke.oneshot).
+#    An image that needs helper containers (a database, a cache) adds images/<name>/test/helpers.sh with
+#    smoke_up (starts them on a Docker network and sets SMOKE_NETWORK, and may append to env_args) and
+#    smoke_down (removes them). The image and the compare image each run against fresh helpers.
 # 2. Measures size, seconds to ready and idle memory, for the image and for image.yml's `compare`
 #    image started the same way, into the job summary. Fails when the image is better on none of
 #    the three, unless `gate: report`.
@@ -27,7 +30,16 @@ for v in ${!img_smoke_args_*}; do run_args+=("${!v}"); done
 
 # The summary is not readable through the API, so the measurements are echoed into the job log too.
 mark=0; [[ -f $summary ]] && mark="$(stat -c %s "$summary")"
+helpers="images/$name/test/helpers.sh" net=()
+if [[ -f $helpers ]]; then
+  # shellcheck disable=SC1090
+  source "$helpers"
+  declare -F smoke_up > /dev/null && declare -F smoke_down > /dev/null || { echo "$helpers needs smoke_up and smoke_down" >&2; exit 1; }
+fi
+helpers_up() { [[ -f $helpers ]] && { smoke_up; net=(--network "$SMOKE_NETWORK"); } || :; }
+helpers_down() { [[ -f $helpers ]] && smoke_down || :; }
 cleanup() {
+  helpers_down &> /dev/null || :
   docker rm -f "smoke-$name" "smoke-$name-up" &> /dev/null || :
   [[ -f $summary ]] && { echo "::group::measurements $name"; tail -c +$((mark + 1)) "$summary"; echo "::endgroup::"; }
   return 0
@@ -55,7 +67,7 @@ kb() { printf '%d.%d' $(($1 / 1024)) $(($1 % 1024 * 10 / 1024)); }   # KiB → M
 # start <container> <image> [port]: starts it, waits until ready, sets $ready (µs).
 start() {
   local c="$1" img="$2" p="${3:-$port}" t0 hp
-  local args=(-d --name "$c" "${env_args[@]}")
+  local args=(-d --name "$c" "${net[@]}" "${env_args[@]}")
   [[ -n $p ]] && args+=(-p "127.0.0.1::$p")
   t0="$(now)"
   docker run "${args[@]}" "$img" "${run_args[@]}" > /dev/null
@@ -89,6 +101,7 @@ if [[ -x images/$name/test/smoke.sh ]]; then
   [[ -n $port || -n ${img_smoke_settle:-} || $oneshot == true ]] || exit 0
 fi
 
+helpers_up
 start "smoke-$name" "$ref"; our_ready=$ready
 our_mem=""; [[ $oneshot == true ]] || { sleep 5; our_mem="$(mem_kb "smoke-$name")"; }
 our_size="$(size_kb "$ref")"
@@ -108,6 +121,7 @@ if [[ -z $compare ]]; then
 fi
 
 docker pull -q "$compare" > /dev/null
+if [[ -f $helpers ]]; then docker rm -f "smoke-$name" > /dev/null; helpers_down; helpers_up; fi
 up_ready="" up_mem=""
 if start "smoke-$name-up" "$compare" "${img_compare_port:-$port}"; then
   up_ready=$ready
