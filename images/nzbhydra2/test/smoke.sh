@@ -8,7 +8,12 @@ set -euo pipefail
 ref="${IMAGE_REF:?IMAGE_REF}"
 name="smoke-nzbhydra2-$$" vol="smoke-nzbhydra2-cfg-$$" dir="$(mktemp -d)"
 trap 'docker rm -f "$name" &> /dev/null || :; docker volume rm "$vol" &> /dev/null || :; sudo rm -rf "$dir"' EXIT
-fail() { docker logs "$name" >&2 || :; echo "$1" >&2; exit 1; }
+fail() {
+  docker logs "$name" >&2 || :
+  docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}} err={{.State.Error}}' "$name" >&2 || :
+  echo "$1" >&2
+  exit 1
+}
 
 # serve <uid:gid> <config mount>: starts the image and waits for the UI
 serve() {
