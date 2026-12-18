@@ -12,11 +12,6 @@ fail() {
   docker logs "$name" >&2 || :
   docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}} err={{.State.Error}}' "$name" >&2 || :
   echo "$1" >&2
-  for v in "--user 0:0" "--user 1000:1000" "--user 0:0 --read-only" "--user 0:0 --cap-drop ALL" "--user 0:0 --security-opt seccomp=unconfined"; do
-    echo "diag [$v]:" >&2
-    # shellcheck disable=SC2086
-    timeout 8 docker run --rm $v "$ref" --version >&2 || echo "diag exit=$?" >&2
-  done
   exit 1
 }
 
@@ -39,7 +34,11 @@ serve() {
 docker volume create "$vol" > /dev/null
 serve 1000:1000 "$vol"
 
-sudo chown 99:100 "$dir"
+sudo chown 99:100 "$dir" && sudo chmod 755 "$dir"
 serve 99:100 "$dir"
-[[ -f "$dir/nzbhydra.yml" ]] || { ls -la "$dir" >&2; fail "no nzbhydra.yml written to /config as 99:100"; }
+[[ -f "$dir/nzbhydra.yml" ]] || { sudo ls -la "$dir" >&2; fail "no nzbhydra.yml written to /config as 99:100"; }
+# The native image has to trust the system CAs: the startup update check goes to github.com over HTTPS.
+sleep 10
+if docker logs "$name" 2>&1 | grep -E 'PKIX|SSLHandshake|unable to find valid certification'; then fail "TLS trust failure"; fi
+docker logs "$name" 2>&1 | grep -iE 'update|github' | head -5 || :
 echo "nzbhydra2 smoke test passed"
