@@ -28,7 +28,11 @@ RUN tar xzf /src.tgz --strip-components=2 "immich-${VERSION}/machine-learning" \
 # watchfiles (uvicorn --reload only) is skipped: the lock pins 0.21.0, which has no cp313 wheel and would need a Rust
 # toolchain to build.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --extra cpu --no-dev --no-editable --no-install-project --no-install-package watchfiles --no-progress
+    uv sync --frozen --extra cpu --no-dev --no-editable --no-install-project --no-install-package watchfiles --no-progress \
+ # The lock predates fixes for HIGH/CRITICAL CVEs in these (anyio 4.2.0, starlette 0.50.0, urllib3 2.6.2, protobuf 6.33.2,
+ # fsspec 2023.12.2); the newest releases replace them, and pip check proves the rest of the tree still accepts them.
+ && uv pip install --python /opt/venv/bin/python --no-progress --upgrade anyio starlette urllib3 protobuf fsspec \
+ && uv pip check --python /opt/venv/bin/python
 
 # Tests, stubs, headers, f2py and onnxruntime's training/quantization/transformers tooling are not imported by the
 # service. Bytecode is rebuilt unchecked-hash so the timestamps normalized below do not invalidate it.
