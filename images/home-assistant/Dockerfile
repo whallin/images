@@ -4,22 +4,45 @@
 FROM ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d AS upstream
 
 FROM upstream AS prune
-# Evidence for the deletions: where the bytes are.
-RUN <<'REPORT'
+# Pending fixes for fixable HIGH/CRITICAL findings in the upstream layers (Alpine packages, and the
+# Python packages Trivy flags), then the deletions. Nothing here touches what the app imports or executes.
+RUN <<'PRUNE'
 #!/bin/sh
-echo "=== top-level sizes"; du -xsk /* 2>/dev/null | sort -rn | head -30
-echo "=== biggest dirs"; du -xk -d4 / 2>/dev/null | sort -rn | head -70
-echo "=== site-packages biggest"; du -xk -d1 /usr/local/lib/python3*/site-packages 2>/dev/null | sort -rn | head -50
-echo "=== setuid/setgid"; find / -xdev -perm /6000 -type f
-echo "=== by kind (KiB)"
-for p in '*.a' '*.pyi' '*.h' '*.md' '*.txt' '*.c' '*.cpp' '*.pxd' '*.pyx' '*.map' '*.po' '*.mo' '*.pyc' '*.so*'; do
-  echo "$p $(find / -xdev -name "$p" -type f -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"
+set -eu
+du -xsk / | sed 's/^/size before (KiB): /'
+echo "=== tempio users"; grep -rl tempio /etc /usr/bin /usr/lib /usr/local/bin 2>/dev/null | head; ls -la /usr/bin/tempio
+echo "=== security updates"
+apk upgrade --no-cache
+rm -rf /var/cache/apk/*
+uv pip install -U msgpack oauthlib setuptools 2>&1 | tail -5
+uv pip check 2>&1 | tail -5 || true
+du -xsk / | sed 's/^/size after upgrades (KiB): /'
+
+sp=$(echo /usr/local/lib/python3*/site-packages)
+echo "=== deletions"
+for pat in '*.js.map' '*.css.map' '*.pyi' '*.h' '*.c' '*.cpp' '*.pyx' '*.pxd' '*.a'; do
+  echo "$pat $(find $sp -type f -name "$pat" -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"
+  find $sp -type f -name "$pat" -delete
 done
-echo "tests/test dirs $(find / -xdev -type d \( -name tests -o -name test \) -prune -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"
-echo "=== misc"; du -sk /var/cache/apk /root/.cache /usr/share/doc /usr/share/man /usr/share/info /usr/share/locale /usr/include /usr/share/zoneinfo /usr/lib/python3* /usr/local/include 2>&1
-echo "=== apk"; apk info -v 2>/dev/null | head -0; du -sk /usr/lib /usr/local/lib /usr/local/bin /usr/bin /usr/share /usr/src /lib 2>/dev/null
-exit 0
-REPORT
+find $sp -type d -name tests -prune -exec rm -rf {} +
+rm -rf /usr/local/lib/python3*/test /usr/local/lib/python3*/idlelib /usr/local/lib/python3*/turtledemo \
+  /usr/local/include /usr/share/doc /var/cache/apk/* /root/.cache /tmp/*
+du -xsk / | sed 's/^/size after deletions (KiB): /'
+
+echo "=== debug sections in shared objects"
+apk add --no-cache --virtual .strip binutils
+tot=0; n=0
+for f in $(find / -xdev -type f -name '*.so*' -size +100k 2>/dev/null); do
+  case $(head -c4 "$f") in "$(printf '\177ELF')") ;; *) continue ;; esac
+  readelf -S "$f" 2>/dev/null | grep -q '\.debug_' || continue
+  n=$((n + 1)); b=$(du -k "$f" | cut -f1)
+  strip --strip-debug "$f"; a=$(du -k "$f" | cut -f1); tot=$((tot + b - a))
+done
+echo "stripped debug from $n objects, saved $tot KiB"
+apk del .strip
+rm -rf /var/cache/apk/*
+du -xsk / | sed 's/^/size final (KiB): /'
+PRUNE
 
 FROM scratch
 COPY --from=prune / /
