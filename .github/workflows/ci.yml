@@ -105,6 +105,7 @@ jobs:
           title: ${{ matrix.image.name }}
           ignore-file: images/${{ matrix.image.name }}/.trivyignore # per image, so one image's exceptions never cover another
       - name: Smoke and measure
+        timeout-minutes: 20
         env:
           NAME: ${{ matrix.image.name }}
         run: |

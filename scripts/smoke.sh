@@ -10,13 +10,22 @@
 #    smoke_down (removes them). The image and the compare image each run against fresh helpers.
 # 2. Measures size, seconds to ready and idle memory, for the image and for image.yml's `compare`
 #    image started the same way, into the job summary. Fails when the image is better on none of
-#    the three, unless `gate: report`.
+#    the three, unless `gate: report`. `compare-port: none` compares on size only: the compare image is
+#    pulled but never started (for an upstream image that serves no 2xx, or whose container does not
+#    stop cleanly).
+#    Every docker call is bounded by `timeout`, so a hung daemon call fails the step instead of
+#    holding the job until the runner is cancelled.
 set -euo pipefail
 cd "${0%/*}/.."
 
 name="${1:?image name}" ref="${2:?image reference}"
 vars=$(yq -o=shell '{"img": .}' "images/$name/image.yml") # an assignment, so a parse error stops the script
 eval "$vars"
+
+# A hung daemon call must fail, not block: every docker call below gets DOCKER_TIMEOUT seconds
+# (the pull and `docker wait` are given longer explicitly).
+DOCKER_TIMEOUT="${DOCKER_TIMEOUT:-120}"
+docker() { timeout "$DOCKER_TIMEOUT" docker "$@"; }
 
 summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 compare="${img_compare:-}"; compare="${compare//\{version\}/${img_version:-}}"
@@ -72,7 +81,7 @@ start() {
   t0="$(now)"
   docker run "${args[@]}" "$img" "${run_args[@]}" > /dev/null
   if [[ $oneshot == true ]]; then
-    [[ "$(docker wait "$c")" == 0 ]] || { docker logs "$c" >&2; echo "$img exited non-zero" >&2; return 1; }
+    [[ "$(timeout $((timeout + 30)) docker wait "$c")" == 0 ]] || { docker logs "$c" >&2; echo "$img exited non-zero" >&2; return 1; }
   elif [[ -n $p ]]; then
     hp="$(docker port "$c" "$p/tcp")"; hp="${hp%%$'\n'*}"; hp="${hp##*:}"
     until curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$hp$path" 2> /dev/null; do
@@ -120,10 +129,10 @@ if [[ -z $compare ]]; then
   exit 0
 fi
 
-docker pull -q "$compare" > /dev/null
+timeout 600 docker pull -q "$compare" > /dev/null
 if [[ -f $helpers ]]; then docker rm -f "smoke-$name" > /dev/null; helpers_down; helpers_up; fi
-up_ready="" up_mem=""
-if start "smoke-$name-up" "$compare" "${img_compare_port:-$port}"; then
+up_ready="" up_mem="" cport="${img_compare_port:-$port}"
+if [[ $cport != none ]] && start "smoke-$name-up" "$compare" "$cport"; then
   up_ready=$ready
   [[ $oneshot == true ]] || { sleep 5; up_mem="$(mem_kb "smoke-$name-up")"; }
 fi

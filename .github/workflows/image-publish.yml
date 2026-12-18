@@ -124,7 +124,7 @@ jobs:
       layer-compression: ${{ inputs.layer-compression }}
       cache-scope: ${{ inputs.name }}
       ignore-file: images/${{ inputs.name }}/.trivyignore
-      smoke: scripts/smoke.sh "${{ inputs.name }}" "$IMAGE_REF"
+      smoke: timeout --kill-after=30 1200 scripts/smoke.sh "${{ inputs.name }}" "$IMAGE_REF"
       concurrency-group: image-publish-${{ inputs.name }}
       timeout-minutes: ${{ inputs.timeout-minutes }}
 
