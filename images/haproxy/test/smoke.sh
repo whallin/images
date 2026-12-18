@@ -17,7 +17,7 @@ vv="$(docker run --rm --entrypoint /usr/local/sbin/haproxy "$ref" -vv)"
 grep -q '^HAProxy version 3\.4\.' <<< "$vv" || fail "unexpected version: ${vv%%$'\n'*}"
 grep -q 'OpenSSL' <<< "$vv" || fail "no OpenSSL support"
 grep -q 'PCRE2' <<< "$vv" || fail "no PCRE2"
-grep -q 'promex' <<< "$vv" || fail "no Prometheus exporter"
+grep -q 'prometheus-exporter' <<< "$vv" || fail "no Prometheus exporter"
 
 cfg() {   # cfg <body>: a config whose :8080 answers with <body> and /metrics with the exporter
   cat > "$dir/haproxy.cfg" << EOF
