@@ -9,9 +9,10 @@
 # they exit), stopping them all on SIGTERM. Runs as 65532 (nothing is written to disk: state is in
 # PostgreSQL and Redis). No shell, curl, apt or HEALTHCHECK (check http://:3000/ from outside).
 # Ports: 3000 web, 3001 api. Needs DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL.
-FROM ghcr.io/ridafkih/keeper-services:2.34.15@sha256:ce8a1fe53ecc0087c4f0cf94343c0d75cebaf7f640ffb7e072f9f5a060a4fa2c AS upstream
 ARG GO=golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
 ARG BASE=gcr.io/distroless/cc-debian13:nonroot@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a
+
+FROM ghcr.io/ridafkih/keeper-services:2.34.15@sha256:ce8a1fe53ecc0087c4f0cf94343c0d75cebaf7f640ffb7e072f9f5a060a4fa2c AS upstream
 
 # ---- prune: what a running container never reads (type declarations, markdown, source maps) ----
 FROM upstream AS prune
