@@ -1,0 +1,12 @@
+description: PostgreSQL 18 on Debian trixie (glibc) with contrib modules; no JIT, perl, Patroni or apt
+source: https://github.com/postgres/postgres
+licence: PostgreSQL
+# renovate: datasource=docker depName=postgres versioning=loose extractVersion=^(?<version>18\.\d+)-trixie$
+version: "18.7"
+revision: 1
+# The smoke test needs a password, so smoke.env starts the generic size/ready/memory run too.
+compare: postgres:{version}-alpine
+smoke:
+  settle: 15
+  env:
+    POSTGRES_PASSWORD: smoke
