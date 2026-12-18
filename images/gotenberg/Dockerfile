@@ -10,6 +10,10 @@ FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.25@sha256:373193bcdbf03ded1
 ARG VERSION TARGETARCH
 # renovate: datasource=github-releases depName=pdfcpu/pdfcpu
 ARG PDFCPU_VERSION=v0.16.3
+# golang.org/x/net v0.62.0 (upstream's pin) has HIGH CVEs fixed in 0.64.0. Bumped here; drop it once upstream's
+# go.mod is past this.
+# renovate: datasource=go depName=golang.org/x/net
+ARG XNET_VERSION=v0.64.0
 ENV CGO_ENABLED=0 GOARCH=$TARGETARCH
 ADD --checksum=sha256:0b231f8faea9f8dbf7616237ab6f359045950f30a2add7d11de05ecbbb33bfa4 https://github.com/gotenberg/gotenberg/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 ADD --checksum=sha256:4864561bb99633c06f917eae780eccbc98b3ede259b4a774e699a893eff2a56e https://github.com/pdfcpu/pdfcpu/archive/refs/tags/${PDFCPU_VERSION}.tar.gz /pdfcpu.tgz
@@ -17,6 +21,7 @@ WORKDIR /src
 RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
     mkdir /pdfcpu && tar xzf /pdfcpu.tgz -C /pdfcpu --strip-components=1 \
  && tar xzf /src.tgz --strip-components=1 \
+ && go get golang.org/x/net@${XNET_VERSION} \
  && go build -trimpath -buildvcs=false \
       -ldflags "-s -w -buildid= -X 'github.com/gotenberg/gotenberg/v8/cmd.Version=${VERSION}'" \
       -o /out/gotenberg cmd/gotenberg/main.go \
