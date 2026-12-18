@@ -40,7 +40,7 @@ jobs:
       contents: read
       packages: read
       id-token: write # Required by the shared reusable workflow.
-    uses: whallin/.github/.github/workflows/trivy-image-scheduled.yml@PINSHA # PINREF
+    uses: whallin/.github/.github/workflows/trivy-image-scheduled.yml@150cfd519527a4c6c2ab5d009b457243b39a4f83 # whallin/.github#44 (repin to a release after merge)
     with:
       runs-on: ubuntu-slim
       image: ghcr.io/whallin/${{ matrix.name }}:latest

@@ -95,7 +95,7 @@ jobs:
           echo "due=true" >> "$GITHUB_OUTPUT"
       - id: scan
         if: steps.due.outputs.due == 'true'
-        uses: whallin/.github/.github/actions/trivy-image@PINSHA # PINREF
+        uses: whallin/.github/.github/actions/trivy-image@150cfd519527a4c6c2ab5d009b457243b39a4f83 # whallin/.github#44 (repin to a release after merge)
         with:
           image: ghcr.io/whallin/${{ matrix.name }}:${{ steps.due.outputs.tag }}
           ignore-file: images/${{ matrix.name }}/.trivyignore

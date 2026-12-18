@@ -23,7 +23,7 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: whallin/.github/.github/workflows/security.yml@PINSHA # PINREF
+    uses: whallin/.github/.github/workflows/security.yml@150cfd519527a4c6c2ab5d009b457243b39a4f83 # whallin/.github#44 (repin to a release after merge)
     with:
       runs-on: ubuntu-slim
       workflows: true

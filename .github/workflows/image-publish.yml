@@ -95,7 +95,7 @@ jobs:
     permissions:
       contents: write # The tag and the release.
       pull-requests: read
-    uses: whallin/.github/.github/workflows/version.yml@PINSHA # PINREF
+    uses: whallin/.github/.github/workflows/version.yml@150cfd519527a4c6c2ab5d009b457243b39a4f83 # whallin/.github#44 (repin to a release after merge)
     with:
       tag-prefix: ${{ inputs.name }}/v
       version: ${{ needs.meta.outputs.tag }}
@@ -109,7 +109,7 @@ jobs:
       contents: read
       packages: write # The push to ghcr.io.
       id-token: write # cosign's keyless signature.
-    uses: whallin/.github/.github/workflows/image-publish.yml@PINSHA # PINREF
+    uses: whallin/.github/.github/workflows/image-publish.yml@150cfd519527a4c6c2ab5d009b457243b39a4f83 # whallin/.github#44 (repin to a release after merge)
     with:
       image: ${{ needs.meta.outputs.image }}
       context: images/${{ inputs.name }}
@@ -136,7 +136,7 @@ jobs:
     if: ${{ !cancelled() && needs.release.outputs.draft == 'true' && needs.publish.result == 'success' }}
     permissions:
       contents: write
-    uses: whallin/.github/.github/workflows/version-publish.yml@PINSHA # PINREF
+    uses: whallin/.github/.github/workflows/version-publish.yml@150cfd519527a4c6c2ab5d009b457243b39a4f83 # whallin/.github#44 (repin to a release after merge)
     with:
       release-id: ${{ needs.release.outputs.release-id }}
       latest: false
