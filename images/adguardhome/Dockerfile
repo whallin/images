@@ -1,28 +1,49 @@
 # syntax=docker/dockerfile:1
-# AdGuard Home from the official release tarball (static Go binary, CGO off) on distroless static.
-# Left out: Alpine, the shell entrypoint and the Alpine packages (the base already has the CA bundle
-# and tzdata).
+# AdGuard Home from source (static Go binary, CGO off) on distroless static, with the release's prebuilt
+# frontend. Built here instead of repacking the release binary because that binary carries Go 1.27.4 and
+# golang.org/x/net v0.63.0, which have fixable HIGH CVEs; this uses Go 1.27.5 and a newer x/net.
+# Left out: Alpine, the shell entrypoint and the Alpine packages (the base has the CA bundle; tzdata is
+# embedded in the binary).
 # Port 53 as non-root: cap_net_bind_service is set as a file capability on the binary (setcap in the
-# build stage); the xattr survives the stage-to-stage COPY. A host must cap_add NET_BIND_SERVICE and
+# caps stage); the xattr survives the stage-to-stage COPY. A host must cap_add NET_BIND_SERVICE and
 # must not set no-new-privileges (both stop the kernel from applying file capabilities).
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
-ARG VERSION
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.25@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS build
+ARG VERSION SOURCE_DATE_EPOCH=0
+# The commit v${VERSION} points at: the checkout fails if the tag moves. Bump it with the version in image.yml.
+ARG AGH_COMMIT=f22b1d1a1418189d6d2b07742f25df6fc3c4b32b
+# golang.org/x/net v0.63.0 (upstream's pin) has HIGH CVEs fixed in 0.64.0. Bumped here; drop it once upstream's
+# go.mod is past this.
+# renovate: datasource=go depName=golang.org/x/net
+ARG XNET_VERSION=v0.64.0
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+ADD --checksum=$AGH_COMMIT https://github.com/AdguardTeam/AdGuardHome.git#v${VERSION} /src
+# The web UI is the release's prebuilt frontend (the build/ directory main.go embeds); checksum from checksums.txt.
+ADD --checksum=sha256:aac615d53d86b821038937614b1746193fb1e7a92eb1a11943580476d9a16c92 \
+    https://github.com/AdguardTeam/AdGuardHome/releases/download/v${VERSION}/AdGuardHome_frontend.tar.gz /frontend.tgz
+WORKDIR /src
+# Flags as upstream's scripts/make/go-build.sh, except the symbol table is kept (-w only) for the eBPF profiler.
+RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
+    tar xzf /frontend.tgz \
+ && go get golang.org/x/net@${XNET_VERSION} \
+ && go mod tidy \
+ && P=github.com/AdguardTeam/AdGuardHome/internal/version \
+ && go build -trimpath -buildvcs=false \
+      -ldflags "-w -buildid= -X $P.version=v${VERSION} -X $P.channel=release -X $P.committime=${SOURCE_DATE_EPOCH}" \
+      -o /out/AdGuardHome . \
+ && mkdir -p /out/opt/adguardhome/work /out/opt/adguardhome/conf
+
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS caps
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
  && apt-get install -y --no-install-recommends libcap2-bin
-# The checksum is the one published in checksums.txt of the release.
-ADD --checksum=sha256:65272303eebdbf85f12a752e3c6e779c2761aa77f98ee03f9ff20134314fec2c \
-    https://github.com/AdguardTeam/AdGuardHome/releases/download/v${VERSION}/AdGuardHome_linux_amd64.tar.gz /agh.tgz
-RUN mkdir -p /out/opt/adguardhome/work /out/opt/adguardhome/conf \
- && tar xzf /agh.tgz -C /tmp ./AdGuardHome/AdGuardHome \
- && install -m 0755 /tmp/AdGuardHome/AdGuardHome /out/AdGuardHome \
- && setcap cap_net_bind_service=+ep /out/AdGuardHome \
+COPY --from=build /out/AdGuardHome /out/AdGuardHome
+RUN setcap cap_net_bind_service=+ep /out/AdGuardHome \
  && getcap /out/AdGuardHome
 
 FROM gcr.io/distroless/static-debian13@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
-# No --chown here: chown would clear the file capability. The data dirs are owned by 65532 below.
-COPY --from=build /out/AdGuardHome /opt/adguardhome/AdGuardHome
+# No --chown on the binary: chown would clear the file capability. The data dirs are owned by 65532 below.
+COPY --from=caps /out/AdGuardHome /opt/adguardhome/AdGuardHome
 COPY --from=build --chown=65532:65532 /out/opt/adguardhome/work /opt/adguardhome/work
 COPY --from=build --chown=65532:65532 /out/opt/adguardhome/conf /opt/adguardhome/conf
 USER 65532:65532

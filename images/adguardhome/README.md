@@ -1,6 +1,6 @@
 # adguardhome
 
-AdGuard Home from the official `AdGuardHome_linux_amd64.tar.gz` release (checksum pinned with `ADD --checksum`, matching the release's `checksums.txt`) on `gcr.io/distroless/static-debian13`. Compared against `adguard/adguardhome:v<version>` (Alpine).
+AdGuard Home built from the tagged source (with the release's prebuilt frontend, checksum pinned) on `gcr.io/distroless/static-debian13`, because the release binary carries Go 1.27.4 and x/net 0.63.0 with fixable HIGH CVEs (rebuilt with Go 1.27.5 and x/net 0.64.0). Compared against `adguard/adguardhome:v<version>` (Alpine).
 
 ## Changed vs upstream
 
