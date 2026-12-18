@@ -4,7 +4,7 @@ licence: PostgreSQL
 # renovate: datasource=docker depName=postgres versioning=loose extractVersion=^(?<version>18\.\d+)-trixie$
 version: "18.7"
 revision: 1
-# The smoke test needs a password, so smoke.env starts the generic size/ready/memory run too.
+# Upstream image the user runs (Alpine, musl); compared on size, ready time and idle memory.
 compare: postgres:{version}-alpine
 smoke:
   settle: 15
