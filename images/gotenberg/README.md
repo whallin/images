@@ -35,7 +35,7 @@ services:
 ```
 
 - Stateless, no volumes: nothing to chown when migrating from `gotenberg/gotenberg:8` (UID/GID `1001`, home `/home/gotenberg`, `tini` as PID 1, same env vars and flags).
-- `/home/gotenberg` (Chromium and LibreOffice profiles) and `/tmp` must be writable: use `tmpfs` as above. Chromium needs no extra capabilities with Gotenberg's default `--no-sandbox` flags.
+- `/home/gotenberg` (Chromium and LibreOffice profiles) and `/tmp` must be writable: use `tmpfs` as above (read-only operation is not exercised by CI). Chromium needs no extra capabilities with Gotenberg's default `--no-sandbox` flags.
 - All Gotenberg flags and `*_` environment variables work as upstream. Engine binary paths (`CHROMIUM_BIN_PATH`, `LIBREOFFICE_BIN_PATH`, `UNOCONVERTER_BIN_PATH`, `QPDF_BIN_PATH`, `PDFCPU_BIN_PATH`, `PDFTK_BIN_PATH`, `EXIFTOOL_BIN_PATH`) are preset.
 
 ## Security exceptions
