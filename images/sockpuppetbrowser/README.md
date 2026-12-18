@@ -13,9 +13,9 @@ Upstream: `dgtlmoon/sockpuppetbrowser:0.0.5` (the deployed `latest` is a rebuild
   build stage and flattened with `COPY --from=prune / /` onto `scratch` so the deletions actually shrink the image.
   ENV, user, workdir, ports and command are the same as upstream's.
 - `apt-get upgrade` runs first (nothing new installed): upstream's image is a month old and has fixable HIGH Debian findings that
-  fail the Trivy gate. The same stage knows Google's apt repo (added by Chrome's postinst), so Chrome itself is updated to the
-  current stable too; `/stats` reports the version actually installed (159.0.8154.112 in CI). Builds are therefore not bit-for-bit
-  reproducible, which matches upstream's "current" policy.
+  fail the Trivy gate. Chrome's postinst adds Google's apt repo, so if that is still configured in the upstream image the upgrade also moves Chrome to
+  the current stable; not checked either way (`/stats` reports the version installed; 159.0.8154.112 in CI). Builds are therefore not
+  bit-for-bit reproducible.
 - Removed: `/usr/share/{doc,man,info,lintian,locale}`, apt/dpkg caches and logs, the `apt*` tools, Chrome's UI translations except
   en-US and sv (Chrome falls back to en-US), Mesa's LLVM rasterizer, `libgallium` and DRI drivers (the proxy always starts Chrome
   with `--disable-gpu`, so SwiftShader is used; verified headless and headful), pip/setuptools in the venv, setuid bits (except
