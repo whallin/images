@@ -10,7 +10,7 @@ with no shell, pip or package manager.
   Python 3.13 so its interpreter link resolves to the base's `/usr/bin/python3`.
 - Installed from the release wheel (checksum-pinned) with binary wheels only (plus `feedgen`, a pure-Python
   sdist). Dependencies resolve to the newest versions the release's pins allow, at build time.
-- Bytecode precompiled; tests, pytest and its plugins, pip and setuptools removed.
+- Bytecode precompiled; tests, pytest and its plugins and pip removed.
 - `openssl.cnf` with `CipherString = DEFAULT@SECLEVEL=1` (and `MinProtocol = TLSv1.2`) via `OPENSSL_CONF`, the same
   effect as upstream's `sed` on Debian's config (allows sites with weak or old cipher suites).
 - Entrypoint is the venv's `changedetection.io -d /datastore`; no `docker-entrypoint.sh`.
@@ -34,8 +34,8 @@ with no shell, pip or package manager.
 | ours | 657.0 | 1.42 | 102.5 |
 | upstream | 1183.7 | 1.56 | 103.2 |
 
-Gate: `enforce`, better on all three (size by 45%, start time slightly, memory within noise). Most of the 657 MiB
-is Python dependencies, chiefly `litellm` (the AI summary feature) and its transitive packages, which are kept
+Gate: `enforce`, better on all three (size by 45%, start time slightly, memory within noise). Most of the 657 MiB (not itemised)
+is Python dependencies; the AI summary feature's `litellm` and its transitive packages are a likely large part and are kept
 because the feature is part of the app.
 
 ## Running it
