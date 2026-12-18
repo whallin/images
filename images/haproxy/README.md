@@ -55,8 +55,9 @@ Docker gives a non-root process no ambient capabilities, so `cap_drop: [ALL]` pl
 - **Host network** (sysctl not settable): use `/usr/local/sbin/haproxy-bind`, the same binary with the
   file capability `cap_net_bind_service=+ep`. It works with `--security-opt no-new-privileges`, but needs
   `NET_BIND_SERVICE` in the container's capabilities and fails to start without it (hence it is not the
-  default entrypoint). The smoke test runs exactly this: host network, uid 99, `cap_drop: [ALL]`,
-  `cap_add: [NET_BIND_SERVICE]`, `no-new-privileges`, TLS on `:443` from a mounted `crt` directory.
+  default entrypoint). The smoke test runs exactly this, with `net.ipv4.ip_unprivileged_port_start=1024` standing in for the
+  host network: uid 99, `cap_drop: [ALL]`, `cap_add: [NET_BIND_SERVICE]`, `no-new-privileges`, TLS on
+  `:443` from a mounted `crt` directory. The default entrypoint fails to bind there.
 
 ```yaml
     network_mode: host

@@ -6,7 +6,7 @@
 #   3. a config change is picked up by SIGUSR2 to the -W master (`docker kill -s USR2`, no restart: same
 #      container, same start time), and an invalid config on reload keeps the old workers serving
 #   4. SIGUSR1 (STOPSIGNAL) stops it gracefully with exit code 0
-#   5. as in production (host network, --cap-drop ALL --cap-add NET_BIND_SERVICE, no-new-privileges, uid 99),
+#   5. as in production (unprivileged ports restricted as on the host network, --cap-drop ALL --cap-add NET_BIND_SERVICE, no-new-privileges, uid 99),
 #      haproxy-bind serves TLS on :443 from a mounted cert directory; plain haproxy cannot bind it
 set -euo pipefail
 
@@ -83,7 +83,7 @@ echo "== 4. graceful" >&2
 docker stop -t 20 "$name" > /dev/null
 [[ "$(docker inspect -f '{{.State.ExitCode}}' "$name")" == 0 ]] || fail "unclean exit on stop"
 echo "== 5. privileged" >&2
-# 5. privileged port as uid 99 on the host network, certificates from a directory (crt <dir>)
+# 5. privileged port as uid 99 with unprivileged ports restricted (the host-network default), certificates from a directory (crt <dir>)
 mkdir "$dir/certs"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=smoke.test -addext subjectAltName=DNS:smoke.test \
   -keyout "$dir/certs/smoke.pem" -out "$dir/cert.crt" 2> /dev/null
@@ -98,16 +98,19 @@ defaults
     timeout client 30s
     timeout server 30s
 frontend tls
-    bind 127.0.0.1:443 ssl crt /usr/local/etc/haproxy/certs/ strict-sni
+    bind :443 ssl crt /usr/local/etc/haproxy/certs/ strict-sni
     http-request return status 200 content-type text/plain string secure
 EOF
 chmod 644 "$dir/haproxy.cfg"
 run443() {   # run443 <entrypoint>
-  docker run -d --name "$name" --network host --user 99:99 --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE \
+  docker run -d --name "$name" --sysctl net.ipv4.ip_unprivileged_port_start=1024 -p 127.0.0.1::443 --user 99:99 --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE \
     --security-opt no-new-privileges --entrypoint "$1" -v "$dir/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
     -v "$dir/certs:/usr/local/etc/haproxy/certs:ro" "$ref" -W -db -f /usr/local/etc/haproxy/haproxy.cfg > /dev/null
 }
-tls() { curl -fsS --max-time 2 --cacert "$dir/cert.crt" --resolve smoke.test:443:127.0.0.1 https://smoke.test/ 2> /dev/null || :; }
+tls() {
+  local p; p="$(docker port "$name" 443/tcp 2> /dev/null)" || return 0; p="${p%%$'\n'*}"; p="${p##*:}"
+  curl -fsS --max-time 2 --cacert "$dir/cert.crt" --resolve "smoke.test:$p:127.0.0.1" "https://smoke.test:$p/" 2> /dev/null || :
+}
 docker rm -f "$name" > /dev/null
 run443 /usr/local/sbin/haproxy-bind
 for _ in $(seq 1 100); do [[ "$(tls)" == secure ]] && break; sleep 0.2; done
