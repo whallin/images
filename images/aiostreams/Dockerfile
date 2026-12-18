@@ -53,7 +53,7 @@ RUN --mount=type=cache,target=/pnpm-store --mount=type=cache,target=/root/.cache
  && pnpm install --prod --frozen-lockfile --filter '@aiostreams/server...'
 # scripts/generateMetadata.cjs (channel stable) minus the git calls: the status API and logs report these.
 RUN node -e "const {version,description}=require('./package.json'),e=process.env,d=new Date(e.SOURCE_DATE_EPOCH*1000).toISOString();require('fs').writeFileSync('resources/metadata.json',JSON.stringify({version,description,tag:'v'+version,channel:'stable',commitHash:e.SRC_COMMIT.slice(0,8),buildTime:d,commitTime:e.SRC_COMMIT_TIME},null,2))"
-RUN mkdir -p /out/app/packages/core /out/app/packages/server /out/app/data \
+RUN mkdir -p /out/data /out/app/packages/core /out/app/packages/server \
  && cp package.json LICENSE /out/app/ \
  && cp packages/core/package.json /out/app/packages/core/ \
  && cp packages/server/package.json /out/app/packages/server/ \
@@ -147,7 +147,7 @@ COPY --from=ffprobe /out/ffprobe /usr/local/bin/ffprobe
 COPY --from=impersonate /out/impersonate /usr/local/bin/impersonate
 COPY --from=engine /out/aiostreams-engine /usr/local/bin/aiostreams-engine
 COPY --from=app /out/app /app
-COPY --from=app --chown=65532:65532 /out/app/data /app/data
+COPY --from=app --chown=65532:65532 /out/data /app/data
 # Upstream's settings: preloaded mimalloc, small young generation, `gc` exposed for the server's own GC calls.
 ENV LD_PRELOAD=/usr/local/lib/libmimalloc.so \
     NODE_OPTIONS="--max-semi-space-size=8 --expose-gc"
