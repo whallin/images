@@ -1,0 +1,128 @@
+name: CI
+
+# Builds every image touched by a change once, runs Trivy (via the shared whallin/.github
+# trivy-image action), and runs the smoke test and measurement gate (scripts/smoke.sh) on the
+# exact same build using GitHub-hosted runners.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "Comma-separated image names, or all"
+        type: string
+        default: all
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changed images
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+      any: ${{ steps.list.outputs.any }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          WANTED: ${{ inputs.images }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then names="$(scripts/images.sh "$WANTED")"
+          else names="$(scripts/images.sh changed "$BASE")"; fi
+          # One matrix entry per image, with its build arguments from image.yml.
+          images="$(jq -r '.[]' <<< "$names" | while read -r n; do
+            args="$(scripts/meta.sh "$n" build-args)"
+            jq -cn --arg name "$n" --arg args "$args" '{name: $name, "build-args": $args}'
+          done | jq -cs .)"
+          {
+            echo "images=$images"
+            echo "any=$([ "$images" != "[]" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Images: $(jq -r 'map(.name) | join(", ")' <<< "$images")"
+
+  # One build per image: the tarball is scanned with Trivy, then loaded for the smoke test, so the
+  # scanned image is the tested image. Layer cache is read and written under the image's scope (a
+  # pull request's cache is private to it; main reads only its own).
+  image:
+    name: Image ${{ matrix.image.name }}
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.changes.outputs.images) }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: epoch
+        env:
+          NAME: ${{ matrix.image.name }}
+        run: echo "epoch=$(git log -1 --format=%ct -- "images/$NAME")" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Reproducible like the publish build: SOURCE_DATE_EPOCH and rewritten layer timestamps.
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: images/${{ matrix.image.name }}
+          file: images/${{ matrix.image.name }}/Dockerfile
+          build-args: |
+            ${{ matrix.image.build-args }}
+            SOURCE_DATE_EPOCH=${{ steps.epoch.outputs.epoch }}
+          platforms: linux/amd64
+          push: false
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar,rewrite-timestamp=true
+          tags: ${{ matrix.image.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.image.name }}
+          cache-to: type=gha,scope=${{ matrix.image.name }},mode=max
+          github-token: ""
+      - name: Scan
+        uses: whallin/.github/.github/actions/trivy-image@PINSHA # PINREF
+        with:
+          tarball: ${{ runner.temp }}/image.tar
+          title: ${{ matrix.image.name }}
+          ignore-file: images/${{ matrix.image.name }}/.trivyignore # per image, so one image's exceptions never cover another
+      - name: Smoke and measure
+        env:
+          NAME: ${{ matrix.image.name }}
+        run: |
+          docker load --input "$RUNNER_TEMP/image.tar"
+          scripts/smoke.sh "$NAME" "$NAME:ci"
+
+  # The one check branch protection needs: passes when every image built, scanned and passed its
+  # smoke test, or when nothing image-related changed.
+  ci:
+    name: CI
+    needs: [changes, image]
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if jq -e 'any(.[]; . == "failure" or . == "cancelled")' <<< "$RESULTS" > /dev/null; then exit 1; fi

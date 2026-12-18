@@ -1,0 +1,142 @@
+# Publishes one image from images/<name>/ via whallin/.github's image-publish.yml: builds once,
+# pushes an untagged digest with SLSA v1 provenance and an SBOM, scans and smoke-tests that digest
+# (scripts/smoke.sh), applies tags only if both pass, and signs keylessly with Cosign. Version tags
+# (<version>-r<revision>, <version>, latest) are applied only from a GitHub release: on pushes to
+# main, the `release` job creates `<name>/v<version>-r<revision>` when image.yml bumps version or
+# revision. Other runs publish `sha-<short>` and the moving `main` tag.
+#
+# Verify a published digest:
+#   cosign verify ghcr.io/whallin/<name>@<digest> \
+#     --certificate-identity-regexp '^https://github\.com/whallin/\.github/\.github/workflows/image-publish\.yml@' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+name: Image publish
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: "Image directory under images/"
+        type: string
+        required: true
+      layer-compression:
+        description: "Layer compression of the pushed image: zstd or gzip"
+        type: string
+        default: zstd
+      timeout-minutes:
+        type: number
+        default: 90
+    outputs:
+      released:
+        description: "true when this run made the release of the image's version and revision"
+        value: ${{ jobs.release.outputs.released }}
+      digest:
+        value: ${{ jobs.publish.outputs.digest }}
+      image:
+        value: ${{ jobs.publish.outputs.image }}
+
+permissions: {}
+
+jobs:
+  meta:
+    name: Settings of ${{ inputs.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      tag-rules: ${{ steps.rules.outputs.rules }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      build-args: ${{ steps.meta.outputs.build-args }}
+      labels: ${{ steps.labels.outputs.labels }}
+      epoch: ${{ steps.labels.outputs.epoch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: meta
+        env:
+          NAME: ${{ inputs.name }}
+        run: scripts/meta.sh "$NAME"
+      - id: rules
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          {
+            echo "rules<<WHALLIN_EOF"
+            while IFS= read -r t; do [ -n "$t" ] && echo "type=raw,value=${t##*:}"; done <<< "$TAGS"
+            echo "WHALLIN_EOF"
+          } >> "$GITHUB_OUTPUT"
+      - id: labels
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          epoch="$(git log -1 --format=%ct -- "images/$NAME")"
+          {
+            echo "epoch=$epoch"
+            echo "labels<<WHALLIN_EOF"
+            echo "org.opencontainers.image.url=https://github.com/$GITHUB_REPOSITORY/tree/main/images/$NAME"
+            echo "org.opencontainers.image.title=$NAME"
+            echo "org.opencontainers.image.licenses=$(yq -r '.licence // ""' "images/$NAME/image.yml")"
+            echo "org.opencontainers.image.description=$(yq -r '.description // ""' "images/$NAME/image.yml")"
+            echo "io.whallin.upstream.source=$(yq -r '.source // ""' "images/$NAME/image.yml")"
+            echo "WHALLIN_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+  # A push to main that moves an image's version or revision is its release: tag
+  # <name>/v<version>-r<revision> on the merge commit, notes from the pull request. The release
+  # starts no workflow, so the publish below chains on its output. The release stays a draft until the
+  # image is published and signed. Not for a pull request.
+  release:
+    name: Release ${{ inputs.name }}
+    needs: meta
+    if: ${{ github.event_name != 'pull_request' }}
+    permissions:
+      contents: write # The tag and the release.
+      pull-requests: read
+    uses: whallin/.github/.github/workflows/version.yml@PINSHA # PINREF
+    with:
+      tag-prefix: ${{ inputs.name }}/v
+      version: ${{ needs.meta.outputs.tag }}
+      draft: true # Published below, only once the image is.
+
+  publish:
+    name: Publish ${{ inputs.name }}
+    needs: [meta, release]
+    if: ${{ !cancelled() && needs.meta.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.release.result) }}
+    permissions:
+      contents: read
+      packages: write # The push to ghcr.io.
+      id-token: write # cosign's keyless signature.
+    uses: whallin/.github/.github/workflows/image-publish.yml@PINSHA # PINREF
+    with:
+      image: ${{ needs.meta.outputs.image }}
+      context: images/${{ inputs.name }}
+      file: images/${{ inputs.name }}/Dockerfile
+      build-args: ${{ needs.meta.outputs.build-args }}
+      tags-mode: ${{ needs.release.outputs.released == 'true' && 'release' || 'commit' }}
+      # The release's tags; empty on a commit run, which gets sha-<short> and `main`.
+      tags: ${{ needs.release.outputs.released == 'true' && needs.meta.outputs.tag-rules || '' }}
+      labels: ${{ needs.meta.outputs.labels }}
+      reproducible: true # SOURCE_DATE_EPOCH is the last commit touching the image directory.
+      source-date-epoch: ${{ needs.meta.outputs.epoch }}
+      layer-compression: ${{ inputs.layer-compression }}
+      cache-scope: ${{ inputs.name }}
+      ignore-file: images/${{ inputs.name }}/.trivyignore
+      smoke: scripts/smoke.sh "${{ inputs.name }}" "$IMAGE_REF"
+      concurrency-group: image-publish-${{ inputs.name }}
+      timeout-minutes: ${{ inputs.timeout-minutes }}
+
+  # An immutable release takes no asset after it is published and nothing here attaches one, but the
+  # draft is published only once the image is: a failed publish leaves the draft and the tag for a rerun.
+  release-publish:
+    name: Publish release ${{ inputs.name }}
+    needs: [release, publish]
+    if: ${{ !cancelled() && needs.release.outputs.draft == 'true' && needs.publish.result == 'success' }}
+    permissions:
+      contents: write
+    uses: whallin/.github/.github/workflows/version-publish.yml@PINSHA # PINREF
+    with:
+      release-id: ${{ needs.release.outputs.release-id }}
+      latest: false

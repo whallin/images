@@ -1,0 +1,73 @@
+name: Publish
+
+# Publishes the images a push to main changed, the images named in a manual run, and, every few hours,
+# the images whose release does not exist yet: a merge made with the workflow token (the weekly rebuild's
+# pull request) starts no push workflow, so this catches it up.
+# Version tags come only from an image's release (a merge that moves its version or revision, see
+# image-publish.yml); the weekly and manual runs and merges that move neither get sha-<short> and `main`.
+# A base or package security fix reaches the version tags by bumping the image's revision.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - images/**
+      - shared/**
+      - scripts/**
+      - .github/workflows/publish.yml
+      - .github/workflows/image-publish.yml
+  schedule:
+    - cron: "17 */3 * * *" # Catch-up: releases whose merge started no workflow (see rebuild.yml)
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "Comma-separated image names, or all"
+        type: string
+        default: all
+
+permissions: {}
+
+jobs:
+  changes:
+    name: Images to publish
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          WANTED: ${{ inputs.images }}
+        run: |
+          case "$EVENT" in
+            push) images="$(scripts/images.sh changed "$BEFORE")" ;;
+            workflow_dispatch) images="$(scripts/images.sh "$WANTED")" ;;
+            *) images="$(scripts/images.sh unreleased)" ;;
+          esac
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          echo "Images: $images"
+
+  publish:
+    needs: changes
+    if: needs.changes.outputs.images != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        name: ${{ fromJSON(needs.changes.outputs.images) }}
+    permissions:
+      contents: write # The image's release (tag and notes) on a push.
+      pull-requests: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/image-publish.yml
+    with:
+      name: ${{ matrix.name }}

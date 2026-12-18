@@ -1,0 +1,26 @@
+name: Repo health
+
+# Weekly housekeeping (whallin/.github repo-health.yml): stale issues and pull requests, run logs and
+# artifacts older than a week, unused Actions caches.
+on:
+  schedule:
+    - cron: "41 5 * * 1" # Weekly, Monday 05:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      actions: write
+      packages: write
+      id-token: write # OIDC token required by the shared stale job
+    uses: whallin/.github/.github/workflows/repo-health.yml@PINSHA # PINREF
+    # Keep published image versions intact so digest-pinned consumers do not break.
+    with:
+      runs-on: ubuntu-slim
+      packages: false
