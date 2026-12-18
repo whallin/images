@@ -14,19 +14,38 @@ ARG BASE=gcr.io/distroless/cc-debian13@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402
 
 FROM ghcr.io/ridafkih/keeper-services:2.34.15@sha256:ce8a1fe53ecc0087c4f0cf94343c0d75cebaf7f640ffb7e072f9f5a060a4fa2c AS upstream
 
-# ---- prune: what a running container never reads (type declarations, markdown, source maps) ----
+# ---- prune: build and dev tooling that ended up in upstream's node_modules, then patch-level bumps of
+# leaf packages Trivy flags (checksummed registry tarballs; same major, no new dependencies) ----
 FROM upstream AS prune
+ADD --checksum=sha256:7d3f3ca7848fb03438ce3311c11ca1b460e76514b1279725f5e75c43a2d0d902 https://registry.npmjs.org/seroval/-/seroval-1.6.8.tgz /fix/seroval.tgz
+ADD --checksum=sha256:d69c04f1a100fc76ff8898cf76d448d311982710263ee7dc9117acf9836bee7f https://registry.npmjs.org/image-size/-/image-size-2.0.3.tgz /fix/image-size.tgz
+ADD --checksum=sha256:515b5ab666558ed9a117483a310892aede54a68dd78f2d8db6604513e578571c https://registry.npmjs.org/picomatch/-/picomatch-4.0.4.tgz /fix/picomatch.tgz
+ADD --checksum=sha256:f1e893d50ffcf6822c5cc1f5bcecf7b7967ecab3c4172133f8ed0a258c038b7f https://registry.npmjs.org/defu/-/defu-6.1.5.tgz /fix/defu.tgz
 RUN <<'PRUNE'
 #!/bin/sh
 set -eu
 du -sk /app | sed 's/^/app before (KiB): /'
-du -k -d2 /app | sort -rn | head -25
+# Not imported by the services at runtime: bundlers and their native binaries (esbuild, rolldown,
+# lightningcss and the Go standard library inside esbuild's binaries), drizzle-kit (the migrator is drizzle-orm),
+# tsx, Bun's type declarations. A missing import would fail the smoke test (web SSR, api, migrations).
+for p in esbuild @esbuild @esbuild-kit drizzle-kit tsx vite rolldown @rolldown lightningcss \
+  lightningcss-linux-x64-gnu lightningcss-linux-x64-musl bun-types; do
+  find /app/node_modules -type d -path "*/node_modules/$p" -prune -exec rm -rf {} +
+done
 find /app/node_modules -type f \( -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.map' \
   -o -name '*.md' -o -name '*.markdown' \) -delete
 find /app/node_modules -type d \( -name '.github' -o -name docs -o -name example -o -name examples \) -prune -exec rm -rf {} +
 find /app -name '*.map' -delete
+# Replace every copy of a package (the file name is the package name) with the fixed release.
+for t in /fix/*.tgz; do
+  n="${t##*/}"; n="${n%.tgz}"
+  for d in $(find /app/node_modules -type d -path "*/node_modules/$n"); do
+    echo "patching $d: $(grep -m1 '"version"' "$d/package.json")"
+    rm -rf "$d"; mkdir "$d"; tar -xzf "$t" -C "$d" --strip-components=1
+  done
+done
 du -sk /app | sed 's/^/app after (KiB): /'
-ls -la /usr/local/bin /usr/share/icu-timezone
+du -k -d2 /app/node_modules | sort -rn | head -20
 PRUNE
 
 # ---- supervisor: static Go binary ----
