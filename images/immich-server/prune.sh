@@ -15,6 +15,31 @@ keep() { # keep <dir> <name>...: queue everything in <dir> except the named entr
   done
 }
 
+# Security updates for the shared libraries Trivy flags (apt is still here, and removed below).
+want=(libopenexr-3-1-30 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssl3t64 openssl-provider-legacy)
+dpkg-query -W "${want[@]}" >&2
+# ca-certificates is gone from the base, so use plain http (apt verifies the signatures itself).
+sed -i 's#https://#http://#' /etc/apt/sources.list /etc/apt/sources.list.d/* 2> /dev/null || true
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends --only-upgrade "${want[@]}"
+dpkg-query -W "${want[@]}" >&2
+
+# Drop-in fixes for two npm packages with HIGH advisories, same major and dependencies (pinned
+# tarballs in the npm-patches stage). Skipped once the upstream image ships other versions.
+patch_npm() { # patch_npm <name> <old version> <tarball>
+  local dir found=0
+  while read -r dir; do
+    [[ $(node -p "require('$dir/package.json').version") == "$2" ]] || continue
+    rm -rf "${dir:?}"/*
+    tar -xzf "$3" -C "$dir" --strip-components=1
+    found=1
+    echo "patched $dir" >&2
+  done < <(find /usr/src/app -type d -path "*/node_modules/$1" -not -path "*/node_modules/$1/*")
+  [[ $found == 1 ]] || echo "npm patch for $1 $2 not needed" >&2
+}
+patch_npm multer 2.4.0 /npm-patches/multer.tgz
+patch_npm undici 8.11.2 /npm-patches/undici.tgz
+
 # Build metadata that upstream sets with ENV; the launcher reads it.
 env | grep '^IMMICH_' > /etc/immich-build.env
 
@@ -60,6 +85,12 @@ mkdir -p /data /tmp
 chown 1000:1000 /data
 chmod 1777 /tmp
 
+# dpkg metadata (kept so scanners can read it) lists no package whose files are all gone.
+gone='^(apt|libapt-pkg7.0|bash|dash|coreutils|debianutils|diffutils|findutils|grep|sed|tar|wget|util-linux|login|passwd|mount|dpkg|bsdutils|hostname|ncurses-bin|sysvinit-utils|init-system-helpers)$'
+awk -v gone="$gone" 'BEGIN { RS = ""; ORS = "\n\n" } { split($0, l, "\n"); name = l[1]; sub(/^Package: /, "", name); if (name !~ gone) print }' \
+  /var/lib/dpkg/status > /var/lib/dpkg/status.new
+mv /var/lib/dpkg/status.new /var/lib/dpkg/status
+
 # Executables (last: the script itself needs the shell). Kept: ffmpeg/ffprobe/tini/pigz/gzip/perl (exiftool) and node, restic. No shell, apt or coreutils.
 keep /usr/bin tini ffmpeg ffprobe pigz unpigz gzip perl perl5.40.1 env
 keep /usr/sbin
@@ -67,4 +98,4 @@ keep /usr/local/bin node restic restic-proxy
 for v in /usr/lib/postgresql/*; do keep "$v/bin" pg_dump pg_dumpall psql; done
 
 # One last rm: it deletes the shell tooling (and this script) while it runs.
-rm -rf -- "${doomed[@]}" /prune.sh
+rm -rf -- "${doomed[@]}" /prune.sh /npm-patches

@@ -2,7 +2,12 @@ FROM ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb59663
 
 # The upstream image is the only stage that has a shell, so it is also where the pruning runs. The result is
 # flattened into one layer: deletions in a later layer would not shrink the image.
+FROM scratch AS npm-patches
+ADD --checksum=sha256:b6a535ae5fa87f6cffc90fb213b43c2ea34fdc21dc7ccad3f25caaf009d7fcaa https://registry.npmjs.org/multer/-/multer-2.5.0.tgz /multer.tgz
+ADD --checksum=sha256:a765b5e63ab5c6b1b91a59072c88f7857b36f47b09c376762241d177279cdefd https://registry.npmjs.org/undici/-/undici-8.12.2.tgz /undici.tgz
+
 FROM upstream AS prune
+COPY --from=npm-patches / /npm-patches/
 COPY prune.sh /prune.sh
 COPY --chmod=0755 start.mjs healthcheck.mjs /usr/src/app/server/bin/
 RUN /prune.sh
