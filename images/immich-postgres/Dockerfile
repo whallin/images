@@ -50,8 +50,8 @@ apt-get update -qq
 # Security updates newer than the pinned base image, applied by unpacking them over it below.
 mkdir -p /dl-up/partial
 apt-get dist-upgrade -qq -y --no-install-recommends --download-only -o Dir::Cache::archives=/dl-up
-# locales is only here for the en_US source files localedef compiles.
-apt-get install -qq -y --no-install-recommends locales > /dev/null
+# ca-certificates for the https repository, locales for the en_US sources localedef compiles.
+apt-get install -qq -y --no-install-recommends ca-certificates locales > /dev/null
 echo 'deb [signed-by=/etc/apt/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main' \
   > /etc/apt/sources.list.d/pgdg.list
 apt-get update -qq
