@@ -69,5 +69,7 @@ ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:
     S6_SERVICES_GRACETIME=240000 \
     UV_SYSTEM_PYTHON=true \
     UV_NO_CACHE=true
+LABEL io.hass.arch=amd64 io.hass.base.arch=amd64 io.hass.base.image=ghcr.io/home-assistant/base:3.24 \
+      io.hass.base.name=python io.hass.base.version=2026.10.3 io.hass.type=core io.hass.version=2026.12.2
 WORKDIR /config
 ENTRYPOINT ["/init"]
