@@ -1,0 +1,14 @@
+description: AIOMetadata (Stremio metadata addon) built from the release tag on distroless Node, no shell, npm or wget
+source: https://github.com/cedya77/aiometadata
+licence: AGPL-3.0-or-later AND FSL-1.1-ALv2
+# renovate: datasource=github-releases depName=cedya77/aiometadata extractVersion=^v(?<version>.+)$
+version: 4.3.2
+revision: 1
+compare: ghcr.io/cedya77/aiometadata:{version}
+compare-port: 3232
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 3232
+  path: /health/live
+  timeout: 90
