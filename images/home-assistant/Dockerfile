@@ -25,6 +25,12 @@ rm -f /usr/bin/tempio
 du -xsk / | sed 's/^/size after upgrades (KiB): /'
 
 sp=$(echo /usr/local/lib/python3*/site-packages)
+echo "=== frontend by extension (KiB)"
+for e in js gz map json svg png woff2 txt; do echo "$e $(find $sp/hass_frontend -type f -name "*.$e" -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"; done
+ls $sp/hass_frontend | head
+du -k -d1 $sp/hass_frontend 2>/dev/null | sort -rn | head -8
+echo "=== components biggest"; du -k -d1 /usr/src/homeassistant/homeassistant/components | sort -rn | head -12
+echo "pycache in homeassistant: $(find /usr/src/homeassistant -name __pycache__ -prune -exec du -sk {} + | awk '{s+=$1} END {print s}')"
 echo "=== deletions"
 for pat in '*.js.map' '*.css.map' '*.pyi' '*.h' '*.c' '*.cpp' '*.pyx' '*.pxd' '*.a'; do
   echo "$pat $(find $sp -type f -name "$pat" -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"

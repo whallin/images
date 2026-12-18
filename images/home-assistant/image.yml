@@ -5,7 +5,6 @@ licence: Apache-2.0
 version: 2026.12.2
 revision: 1
 compare: ghcr.io/home-assistant/home-assistant:{version}
-gate: report
 platforms: [linux/amd64]
 smoke:
   port: 8123

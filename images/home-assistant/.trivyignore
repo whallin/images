@@ -24,6 +24,6 @@ GHSA-6v7p-g79w-8964
 CVE-2026-97687
 # pip's vendored urllib3, see above.
 CVE-2026-97689
-# setuptools 70.3.0: a bundled copy that is not the setuptools Home Assistant imports (84.x installed above
-# it, path traversal in PackageIndex, not reachable at runtime).
+# setuptools 70.3.0: reported by Trivy without a file path; the setuptools Home Assistant imports is 84.2.x
+# after the update above. Path traversal in PackageIndex, which nothing in Home Assistant calls.
 CVE-2025-47273
