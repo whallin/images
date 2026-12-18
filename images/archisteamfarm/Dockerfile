@@ -29,11 +29,12 @@ LABEL org.opencontainers.image.licenses="Apache-2.0"
 COPY --from=build /out/app /app
 COPY --from=build --chown=1000:1000 /out/config /app/config
 COPY --from=build --chown=1000:1000 /out/logs /app/logs
-# .NET's shared-memory directory (named mutex ASF takes on start) must be mode 1777 or it aborts; a tmpfs
-# over it needs mode=1777 too (see README.md).
+# .NET's shared-memory directory ($HOME/.dotnet, for the named mutex ASF takes on start) must exist with
+# mode 1777 or ASF aborts at startup; a tmpfs over it needs mode=1777 too (see README.md).
 COPY --chmod=1777 --from=build /out/dotnet /tmp/.dotnet
 # No ICU in the image: culture data is invariant (ASF falls back to English text).
-ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 \
+ENV HOME=/tmp \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 \
     DOTNET_CLI_TELEMETRY_OPTOUT=true \
     DOTNET_EnableDiagnostics=0 \
     DOTNET_NOLOGO=true
