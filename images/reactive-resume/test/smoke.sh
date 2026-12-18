@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Reactive Resume smoke test (IMAGE_REF), under --read-only, --cap-drop ALL, uid 65532, /app/data on a
+# named volume (chowned from the image) and /tmp on a tmpfs, against a PostgreSQL helper (test/helpers.sh):
+#   1. /api/health is healthy (migrations ran from /app/migrations, database and local storage reachable)
+#   2. / serves the web app and an unknown path falls back to it
+#   3. sign-up and sign-in over /api/auth work (better-auth, bcrypt, drizzle/pg writes)
+#   4. the image runs as uid 65532 and `docker stop` ends it promptly (SIGTERM)
+set -euo pipefail
+
+ref="${IMAGE_REF:?IMAGE_REF}"
+name="smoke-rr-t-$$" vol="smoke-rr-data-$$"
+env_args=()
+# shellcheck source=helpers.sh
+source "${0%/*}/helpers.sh"
+trap 'docker rm -f "$name" &> /dev/null || :; docker volume rm "$vol" &> /dev/null || :; smoke_down' EXIT
+fail() { docker logs "$name" >&2 || :; echo "$1" >&2; exit 1; }
+
+smoke_up
+docker run -d --name "$name" --network "$SMOKE_NETWORK" "${env_args[@]}" \
+  -e APP_URL=http://localhost:3000 -e AUTH_SECRET=smoke-test-secret \
+  --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp \
+  -v "$vol:/app/data" -p 127.0.0.1::3000 "$ref" > /dev/null
+hp="$(docker port "$name" 3000/tcp)"; hp="${hp%%$'\n'*}"; url="http://127.0.0.1:${hp##*:}"
+for _ in $(seq 1 300); do
+  curl -fsS -o /dev/null --max-time 3 "$url/api/health" 2> /dev/null && break
+  [[ "$(docker inspect -f '{{.State.Running}}' "$name")" == true ]] || fail "reactive-resume stopped before it was healthy"
+  sleep 0.5
+done
+curl -fsS "$url/api/health" | grep -q '"healthy"' || fail "/api/health is not healthy"
+
+curl -fsS "$url/" | grep -qi '<html' || fail "web app not served"
+curl -fsS "$url/auth/login" | grep -qi '<html' || fail "SPA fallback not served"
+
+auth() { curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
+  -d "$2" "$url/api/auth/$1"; }
+code="$(auth sign-up/email '{"name":"Smoke Test","email":"smoke@example.com","username":"smoke","displayUsername":"smoke","password":"smoke-password-1"}')"
+[[ $code == 200 ]] || fail "sign-up returned $code"
+code="$(auth sign-in/email '{"email":"smoke@example.com","password":"smoke-password-1"}')"
+[[ $code == 200 ]] || fail "sign-in returned $code"
+code="$(auth sign-in/email '{"email":"smoke@example.com","password":"wrong-password-1"}')"
+[[ $code == 401 ]] || fail "wrong password returned $code, expected 401"
+
+[[ "$(docker inspect -f '{{.Config.User}}' "$name")" == 65532:65532 ]] || fail "image user is not 65532:65532"
+s0=$SECONDS
+docker stop "$name" > /dev/null
+(( SECONDS - s0 < 8 )) || fail "docker stop took $((SECONDS - s0))s: SIGTERM not handled"
+echo "reactive-resume smoke test passed"

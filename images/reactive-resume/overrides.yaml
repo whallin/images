@@ -1,0 +1,16 @@
+  better-auth: 1.7.7
+  '@better-auth/core': 1.7.7
+  '@better-auth/api-key': 1.7.7
+  '@better-auth/drizzle-adapter': 1.7.7
+  '@better-auth/oauth-provider': 1.7.7
+  '@better-auth/passkey': 1.7.7
+  '@modelcontextprotocol/sdk': 1.32.0
+  body-parser: 2.4.0
+  cross-spawn: 7.1.1
+  'undici@6.29.0': 6.29.1
+  'undici@7.29.1': 7.30.1
+  'ws@8.21.3': 8.23.0
+  'engine.io@6.6.10': 6.6.13
+  'source-map-js@1.2.1': 1.2.2
+  'seroval@1.5.6': 1.6.10
+  'sharp@0.35.4': 0.35.6
