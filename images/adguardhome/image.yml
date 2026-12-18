@@ -1,0 +1,12 @@
+description: AdGuard Home (DNS filtering server) from the release binary on distroless static, non-root with a file capability for port 53
+source: https://github.com/AdguardTeam/AdGuardHome
+licence: GPL-3.0-only
+# renovate: datasource=github-releases depName=AdguardTeam/AdGuardHome extractVersion=^v(?<version>.+)$
+version: 1.0.2
+revision: 1
+compare: adguard/adguardhome:v{version}
+platforms: [linux/amd64]
+smoke:
+  port: 3000
+  path: /
+  timeout: 90
