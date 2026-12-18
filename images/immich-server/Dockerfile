@@ -8,6 +8,7 @@ ADD --checksum=sha256:a765b5e63ab5c6b1b91a59072c88f7857b36f47b09c376762241d17727
 ADD --checksum=sha256:b8bd105a274ae9ca114f8c6ce4d9dbb0c764fe5118ba633c557e1703e297c587 https://registry.npmjs.org/ws/-/ws-8.23.0.tgz /ws.tgz
 ADD --checksum=sha256:50a920b701ec25e2e829a3dab064d3b9e15b88566681e4f1da1139854d527629 https://registry.npmjs.org/engine.io/-/engine.io-6.6.13.tgz /engine.io.tgz
 ADD --checksum=sha256:313c77944b719f68012fa3f114544bb0ca4e75b3107ce1954b8cbc6519b241ec https://registry.npmjs.org/systeminformation/-/systeminformation-5.33.16.tgz /systeminformation.tgz
+ADD --checksum=sha256:4f5a67f7b61110aae7b3ad38e806627f5712f4c150bd38eb804a562e69a9ee5e https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz /fast-uri.tgz
 
 FROM upstream AS prune
 COPY --from=npm-patches / /npm-patches/

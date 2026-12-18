@@ -16,7 +16,7 @@ keep() { # keep <dir> <name>...: queue everything in <dir> except the named entr
 }
 
 # Security updates for the shared libraries Trivy flags (apt is still here, and removed below).
-want=(libopenexr-3-1-30 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssl3t64 openssl-provider-legacy libc6 libc-bin libzstd1
+want=(libopenexr-3-1-30 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssl3t64 openssl-provider-legacy libc6 libc-bin libzstd1 zlib1g login.defs
   postgresql-client-14 postgresql-client-15 postgresql-client-16 postgresql-client-17 postgresql-client-18)
 dpkg-query -W "${want[@]}" >&2
 # ca-certificates is gone from the base, so use plain http (apt verifies the signatures itself).
@@ -25,7 +25,7 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends --only-upgrade "${want[@]}"
 dpkg-query -W "${want[@]}" >&2
 
-# Drop-in fixes for two npm packages with HIGH advisories, same major and dependencies (pinned
+# Drop-in fixes for npm packages with HIGH advisories, same major and dependencies (pinned
 # tarballs in the npm-patches stage). Skipped once the upstream image ships other versions.
 patch_npm() { # patch_npm <name> <old version> <tarball>
   local dir found=0
@@ -43,6 +43,7 @@ patch_npm undici 8.11.2 /npm-patches/undici.tgz
 patch_npm ws 8.21.3 /npm-patches/ws.tgz
 patch_npm engine.io 6.6.11 /npm-patches/engine.io.tgz
 patch_npm systeminformation 5.33.15 /npm-patches/systeminformation.tgz
+patch_npm fast-uri 3.1.4 /npm-patches/fast-uri.tgz
 
 # Build metadata that upstream sets with ENV; the launcher reads it.
 env | grep '^IMMICH_' > /etc/immich-build.env

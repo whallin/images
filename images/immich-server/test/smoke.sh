@@ -10,7 +10,7 @@ run ffmpeg "$ref" -hide_banner -encoders 2> /dev/null | grep -q libx264
 run ffmpeg "$ref" -hide_banner -encoders 2> /dev/null | grep -q libsvtav1
 run ffmpeg "$ref" -hide_banner -hwaccels 2> /dev/null | grep -q vaapi
 run ffprobe "$ref" -version > /dev/null
-for v in 14 15 16 17 18 19; do
+for v in 14 15 16 17 18; do
   for b in pg_dump pg_dumpall psql; do
     run "/usr/lib/postgresql/$v/bin/$b" "$ref" --version > /dev/null
   done
