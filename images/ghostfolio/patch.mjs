@@ -3,7 +3,7 @@
 // minor window is not required, only < the fixed version) and a lower version. Then checks that every package
 // it touched still finds all of its declared dependencies, so a fix that needs a new dependency fails the build
 // instead of the server. /new/<name>-<version>.tgz packages (dependencies those fixes added) are
-// installed first when absent.
+// also installed when absent.
 // Run from the api directory.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

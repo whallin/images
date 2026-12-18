@@ -19,7 +19,7 @@ FROM upstream AS prune
 USER root
 WORKDIR /ghostfolio/apps/api
 # Patch-level releases of packages Trivy flags (HIGH/CRITICAL with a fix) in upstream's lockfile; see patch.mjs.
-ADD --checksum=sha256:7a59c195c22306a50936793624330d49379eb3e5cf781bff9c48af348aa9059e https://registry.npmjs.org/axios/-/axios-0.32.0.tgz /fix/axios-0.32.0.tgz
+ADD --checksum=sha256:0c0cf3a6d15d7649fa843ab2f5991f5857bc7515d48ae8c35aa5addaf6e5fcdd https://registry.npmjs.org/axios/-/axios-0.34.0.tgz /fix/axios-0.34.0.tgz
 ADD --checksum=sha256:50e0056cf1143c4434fed833fffa99f29fb8379c0467c2c65ad93dc1665375ea https://registry.npmjs.org/node-forge/-/node-forge-1.4.1.tgz /fix/node-forge-1.4.1.tgz
 ADD --checksum=sha256:c98bd3881137c11341e8be8d2ec509ebf973b6f8b36d0a4c6d2afcda15e0d712 https://registry.npmjs.org/undici/-/undici-7.30.1.tgz /fix/undici-7.30.1.tgz
 ADD --checksum=sha256:97926c99452df68ec21aa3d518101b6d93a803652d6e1e7d70b273a8930224c8 https://registry.npmjs.org/follow-redirects/-/follow-redirects-1.16.2.tgz /fix/follow-redirects-1.16.2.tgz
@@ -29,7 +29,7 @@ ADD --checksum=sha256:b6a535ae5fa87f6cffc90fb213b43c2ea34fdc21dc7ccad3f25caaf009
 ADD --checksum=sha256:94d00b7672f53dcb7482c3eea269ae0ce704ff138d07e9103a26433b2bb3d986 https://registry.npmjs.org/effect/-/effect-3.22.1.tgz /fix/effect-3.22.1.tgz
 ADD --checksum=sha256:3f6e22dc9710a8bd5942fee8dfbd4632b54980cc2f33854f1ec1e314b17b2357 https://registry.npmjs.org/body-parser/-/body-parser-2.4.0.tgz /fix/body-parser-2.4.0.tgz
 # Dependencies the axios 0.32 fix adds (form-data and its closure, proxy-from-env); installed only when absent.
-ADD --checksum=sha256:4151b1d3480375442acd645a1e5fccd7b7eaf0e5e080a57a5500172324ec9ac8 https://registry.npmjs.org/form-data/-/form-data-4.0.5.tgz /new/form-data-4.0.5.tgz
+ADD --checksum=sha256:fc4d94e9b629f5378367ba46da7d96115696c01e25c99cd57c2c9a3d098bb557 https://registry.npmjs.org/form-data/-/form-data-4.0.6.tgz /new/form-data-4.0.6.tgz
 ADD --checksum=sha256:e9d2b03f95573600e1c13124ce618e3142ed2c538d164595bedcd4408b8a4e4c https://registry.npmjs.org/hasown/-/hasown-2.0.4.tgz /new/hasown-2.0.4.tgz
 ADD --checksum=sha256:704402651b02a1454f17d445fc7dd716efc282d059407126d58ef30a47e807aa https://registry.npmjs.org/function-bind/-/function-bind-1.1.2.tgz /new/function-bind-1.1.2.tgz
 ADD --checksum=sha256:8c254f30f70792645042e4d71f590ec49f8e386a475772f7430c73b964b57dcf https://registry.npmjs.org/asynckit/-/asynckit-0.4.0.tgz /new/asynckit-0.4.0.tgz
