@@ -16,14 +16,14 @@ from source here. This is a repack: the app files are taken from `ghcr.io/ridafk
 | user | root, services drop to uid 10001 | uid/gid 65532, no setuid |
 | shell, curl, apt | yes | no |
 | `HEALTHCHECK` | `curl localhost:3000` | none (check `http://:3000/` from outside) |
-| `/app/node_modules` | 595 MB | 230 MB: bundlers (esbuild, rolldown, vite, lightningcss), `drizzle-kit`, `tsx`, `bun-types`, postcss/browserslist, `.d.ts`, maps, markdown removed |
+| `/app` | 630 MB | 252 MB: in `node_modules` the bundlers (esbuild, rolldown, vite, lightningcss), `drizzle-kit`, `tsx`, `bun-types`, postcss/browserslist, `.d.ts`, maps and markdown are removed |
 | flagged leaf packages | seroval 1.5.0, image-size 2.0.2, picomatch 4.0.3, defu 6.1.4, fast-xml-parser 5.4.2, fast-xml-builder 1.0.0 | patch/minor releases (checksummed registry tarballs), plus `path-expression-matcher` which the fast-xml releases need |
 
 The supervisor does what the s6 tree does: runs the migration (`packages/database/scripts/migrate.ts`) to
 completion, then starts api, cron, worker and web (same `DATABASE_POOL_MAX` defaults unless you set them),
 restarts a service one second after it exits, and on SIGTERM/SIGINT stops them all (SIGKILL after 8 s).
 `COMMIT_SHA`, which the services refuse to start without, is upstream's baked-in ENV; it is kept in `/commit-sha`
-and exported unless you set it. Left out: arm64, `S6_*` variables (ignored by upstream's own code), s6 itself.
+and exported unless you set it. Left out: arm64, s6 itself and its `S6_*` variables.
 
 Not done: the removed packages are not imported by the shipped bundles (the smoke test starts all four
 services, applies every migration, and fetches the web page), but a code path that only runs on some
