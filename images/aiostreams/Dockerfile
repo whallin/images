@@ -16,6 +16,7 @@ ARG SRC_SHA256=17029b1f04dd3ce05bc9a572cad32487d04ae40908990bdb650e3cdbf0424c24
 ARG ENGINE_VERSION=v1.2.11
 ARG ENGINE_SHA256=dba06012ab9e6ecb274fdcb2233bc546af051e807d5d76f925011bccea9f8390
 ARG IMPERSONATE_VERSION=v0.1.2
+ARG IMPERSONATE_SHA256=5a83d89c5f461c004114a97d460b2ddb88c330355cbfe2aa187770103150ac80
 ARG FFMPEG_VERSION=8.1.3
 ARG FFMPEG_SHA256=7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3
 
@@ -35,11 +36,15 @@ ADD --checksum=sha256:${SRC_SHA256} https://github.com/Viren070/AIOStreams/archi
 WORKDIR /build
 RUN tar -xzf /src.tgz --strip-components=1 \
  && rm -rf packages/android packages/desktop packages/docs packages/smart-tv
+# ws 8.22.0 (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0) is pinned by the lockfile; the override moves it to the
+# latest 8.x. The production install is filtered to the server and its workspace dependencies: the UI
+# packages' dependencies (react-icons alone is 80 MB) are only needed to build the bundles.
 RUN --mount=type=cache,target=/pnpm-store --mount=type=cache,target=/root/.cache/node/corepack \
-    pnpm install --frozen-lockfile \
+    printf '\noverrides:\n  ws: 8.23.3\n' >> pnpm-workspace.yaml \
+ && pnpm install --no-frozen-lockfile \
  && pnpm run build \
  && rm -rf node_modules packages/*/node_modules \
- && pnpm install --prod --frozen-lockfile
+ && pnpm install --prod --frozen-lockfile --filter '@aiostreams/server...'
 RUN mkdir -p /out/app/packages/core /out/app/packages/server /out/app/data \
  && cp package.json LICENSE /out/app/ \
  && cp packages/core/package.json /out/app/packages/core/ \
@@ -60,17 +65,28 @@ RUN find . -type d \( -name test -o -name tests -o -name __tests__ -o -name docs
  && find . -type f \( -name '*.o' -o -name '*.a' -o -name '*.tsbuildinfo' \) -delete \
  && find . -type d \( -name obj.target -o -name .deps \) -prune -exec rm -rf {} + \
  && for d in node_modules/.pnpm/better-sqlite3@*/node_modules/better-sqlite3 node_modules/.pnpm/sqlite3@*/node_modules/sqlite3; do \
-      [ -d "$d" ] && rm -rf "$d/deps" "$d/src" "$d/binding.gyp"; done; true
+      [ -d "$d" ] && rm -rf "$d/deps" "$d/src" "$d/binding.gyp"; done \
+ && find node_modules/.pnpm -path '*/better-sqlite3/prebuilds/*' -type f ! -name linux-x64.node -delete \
+ && find node_modules/.pnpm -path '*/bcrypt/prebuilds/*' -type f ! -path '*/linux-x64/*' -delete \
+ && find node_modules/.pnpm -path '*/bcrypt/prebuilds/*' -name '*.musl.node' -delete \
+ && find node_modules/.pnpm -path '*/fsmux-fuse/native/*.node' ! -name '*linux-x64-gnu*' -delete \
+ && cd packages/core \
+ && node --input-type=module -e "await import('better-sqlite3'); await import('bcrypt'); console.log('native addons load')"
 RUN du -sk node_modules/.pnpm/* 2>/dev/null | sort -rn | head -25; du -sk /out/app/* /out/app/packages/*; find /out/app/node_modules/.pnpm -name '*.node' | head -30
 RUN find /out -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 
-# ---- impersonate: static Go helper (TLS fingerprint impersonation), built from the tag ----
+# ---- impersonate: static Go helper (TLS fingerprint impersonation), built from the tag with two modules
+# raised past Trivy HIGH findings (x/net v0.63.0, klauspost/compress v1.17.4 as pinned by v0.1.2) ----
 FROM ${GOLANG} AS impersonate
 ARG IMPERSONATE_VERSION
+ARG IMPERSONATE_SHA256
+ADD --checksum=sha256:${IMPERSONATE_SHA256} https://github.com/AIOStreams/impersonate/archive/refs/tags/${IMPERSONATE_VERSION}.tar.gz /src.tgz
+WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go install -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
-      github.com/AIOStreams/impersonate/cmd/impersonate@${IMPERSONATE_VERSION} \
- && mkdir /out && cp "$(find /go/bin -name impersonate -type f | head -n 1)" /out/impersonate
+    tar -xzf /src.tgz --strip-components=1 \
+ && go get golang.org/x/net@v0.65.0 github.com/klauspost/compress@v1.21.0 \
+ && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
+      -o /out/impersonate ./cmd/impersonate
 
 # ---- engine: the Rust release binary (glibc, so the preloaded mimalloc applies) ----
 FROM ${DEBIAN} AS engine
