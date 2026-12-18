@@ -72,4 +72,7 @@ ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:
 LABEL io.hass.arch=amd64 io.hass.base.arch=amd64 io.hass.base.image=ghcr.io/home-assistant/base:3.24 \
       io.hass.base.name=python io.hass.base.version=2026.10.3 io.hass.type=core io.hass.version=2026.12.2
 WORKDIR /config
+# Root on purpose: s6-overlay is PID 1 and starts and supervises the services; see README.
+#trivy:ignore:AVD-DS-0002
+USER 0:0
 ENTRYPOINT ["/init"]
