@@ -1,0 +1,11 @@
+description: Twitch Channel Points Miner v2 on distroless Python with wheels-only dependencies and baked analytics assets
+source: https://github.com/rdavydov/Twitch-Channel-Points-Miner-v2
+licence: GPL-3.0-only
+# renovate: datasource=github-releases depName=rdavydov/Twitch-Channel-Points-Miner-v2
+version: 2.0.7
+revision: 1
+# Docker Hub only carries latest (built from the same repo's 2.0.7 on 2026-07-16).
+compare: rdavidoff/twitch-channel-points-miner-v2:latest
+platforms: [linux/amd64]
+smoke:
+  settle: 10
