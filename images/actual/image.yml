@@ -1,0 +1,14 @@
+description: Actual Budget sync server and web client from the npm release on distroless Node, no shell or tini
+source: https://github.com/actualbudget/actual
+licence: MIT
+# renovate: datasource=github-releases depName=actualbudget/actual extractVersion=^v(?<version>.+)$
+version: 26.12.0
+revision: 1
+compare: ghcr.io/actualbudget/actual:{version}-alpine
+compare-port: 5006
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 5006
+  path: /health
+  timeout: 90
