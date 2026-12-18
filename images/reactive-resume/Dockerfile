@@ -20,7 +20,7 @@ ADD https://github.com/reactive-resume/reactive-resume.git#v${VERSION} /
 FROM ${NODE} AS build
 ENV CI=1 TURBO_TELEMETRY_DISABLED=1 LEFTHOOK=0 PATH=/tools/node_modules/.bin:$PATH
 COPY tools/package.json tools/package-lock.json /tools/
-RUN --mount=type=cache,target=/root/.npm npm ci --prefix /tools --ignore-scripts --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --prefix /tools --no-audit --no-fund && pnpm --version
 WORKDIR /app
 COPY --from=src / ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
@@ -34,7 +34,7 @@ RUN rm -rf apps/web/dist apps/server/dist \
 FROM ${NODE} AS deps
 ENV CI=1 PATH=/tools/node_modules/.bin:$PATH
 COPY tools/package.json tools/package-lock.json /tools/
-RUN --mount=type=cache,target=/root/.npm npm ci --prefix /tools --ignore-scripts --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --prefix /tools --no-audit --no-fund && pnpm --version
 WORKDIR /app
 COPY --from=build /prune/json/ ./
 COPY --from=build /prune/pnpm-lock.yaml ./pnpm-lock.yaml

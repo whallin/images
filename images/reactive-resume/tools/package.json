@@ -1,6 +1,9 @@
 {
   "name": "reactive-resume-build-tools",
   "private": true,
-  "description": "Build-time tools, installed with npm ci so every package is pinned by its lockfile integrity hash (OpenSSF Scorecard Pinned-Dependencies).",
-  "dependencies": { "pnpm": "12.4.2" }
+  "description": "Build-time tools, installed with npm ci so every package is pinned by its lockfile integrity hash (OpenSSF Scorecard Pinned-Dependencies). pnpm's native binary (@pnpm/exe.linux-x64) is listed explicitly and pnpm's install script links it into place.",
+  "dependencies": {
+    "@pnpm/exe.linux-x64": "12.4.2",
+    "pnpm": "12.4.2"
+  }
 }
