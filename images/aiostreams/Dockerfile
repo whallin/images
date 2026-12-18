@@ -10,6 +10,7 @@
 ARG NODE=node:24.22.1-trixie-slim@sha256:89c5244bc22a9bc3287d89ebc7e49b9cb5bb84cd40e6175ac3421d5a9f68b95a
 ARG GOLANG=golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe
 ARG DEBIAN=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+ARG DEBIAN12=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 ARG BASE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 ARG VERSION
 ARG SRC_SHA256=17029b1f04dd3ce05bc9a572cad32487d04ae40908990bdb650e3cdbf0424c24
@@ -105,13 +106,13 @@ ADD --checksum=sha256:${ENGINE_SHA256} \
     https://github.com/AIOStreams/engine/releases/download/${ENGINE_VERSION}/aiostreams-engine-linux-amd64.tar.gz /engine.tgz
 RUN mkdir /out && tar -xzf /engine.tgz -C /out aiostreams-engine && touch -d "@$SOURCE_DATE_EPOCH" /out/aiostreams-engine
 
-# ---- mimalloc: from Debian 13, the same glibc as the runtime image ----
-FROM ${DEBIAN} AS mimalloc
+# ---- mimalloc 2.0 from Debian 12, as upstream: mimalloc 3 (Debian 13) held ~100 MB more at idle in CI ----
+FROM ${DEBIAN12} AS mimalloc
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \
- && apt-get install -y --no-install-recommends libmimalloc3 \
- && mkdir /out && cp -L /usr/lib/x86_64-linux-gnu/libmimalloc.so.3 /out/libmimalloc.so
+ && apt-get install -y --no-install-recommends libmimalloc2.0 \
+ && mkdir /out && cp -L /usr/lib/x86_64-linux-gnu/libmimalloc.so.2 /out/libmimalloc.so
 
 # ---- ffprobe: only the demuxers/parsers/decoders AIOStreams probes with; zlib linked statically ----
 FROM ${DEBIAN} AS ffprobe
