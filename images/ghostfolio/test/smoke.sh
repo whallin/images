@@ -29,7 +29,8 @@ for _ in $(seq 1 240); do
   sleep 0.5
 done
 [[ "$(curl -fsS --max-time 5 "http://127.0.0.1:$hp/api/v1/health")" == *'"status":"OK"'* ]] || fail "health is not OK"
-curl -fsS --max-time 5 "http://127.0.0.1:$hp/" | grep -qi '<html' || fail "client not served"
+page="$(curl -fsS --max-time 5 "http://127.0.0.1:$hp/")"
+grep -qi '<html' <<< "$page" || fail "client not served"
 
 tags="$(docker exec "smoke-ghostfolio-db-$$" psql -qtA -U ghostfolio -d ghostfolio -c 'select count(*) from "Tag"')"
 (( tags >= 3 )) || fail "migrations or seed did not run ($tags tags)"
