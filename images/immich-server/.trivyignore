@@ -90,3 +90,5 @@ CVE-2026-56851
 CVE-2026-56852
 # Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
 CVE-2026-56854
+# Go modules and stdlib compiled into the unchanged FUTO restic and restic-proxy binaries; cannot rebuild here
+GHSA-hrxh-6v49-42gf
