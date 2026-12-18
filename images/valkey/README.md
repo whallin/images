@@ -29,7 +29,14 @@ Behaviour differences to know about:
 
 ## Measured (CI, vs `valkey/valkey:9.2.2`)
 
-MEASUREMENTS_PLACEHOLDER
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 37.1 | 5.11 | 3.8 |
+| upstream | 123.2 | 5.13 | 4.0 |
+
+Gate: `enforce`, better on all three. Ready time is the 5 s settle window of the generic check (the
+image has no HTTP port), so it is not a meaningful difference; the real wins are size (-70%) and a
+slightly lower idle memory.
 
 ## Running it
 
