@@ -3,7 +3,7 @@
 # tmpfs for /tmp and /cache, then checks:
 #   1. /ping answers "pong"
 #   2. /predict rejects a request without its form fields with 422 (the app and its dependencies imported)
-#   3. the gunicorn arbiter and a worker are running
+#   3. gunicorn booted a worker (the image has no ps for docker top)
 set -euo pipefail
 
 ref="${IMAGE_REF:?IMAGE_REF}"
@@ -25,5 +25,5 @@ done
 code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST "$url/predict")"
 [[ $code == 422 ]] || fail "/predict without input returned $code, expected 422"
 
-[[ "$(docker top "$name" -eo args | grep -c gunicorn)" -ge 2 ]] || fail "expected the gunicorn arbiter and a worker"
+docker logs "$name" 2>&1 | grep -q 'Booting worker' || fail "gunicorn did not boot a worker"
 echo "immich-machine-learning smoke test passed"
