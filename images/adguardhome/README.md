@@ -6,7 +6,9 @@ AdGuard Home built from the tagged source (with the release's prebuilt frontend,
 
 - Base: distroless static instead of Alpine. No shell, no package manager, no entrypoint script. The binary is the entrypoint with upstream's arguments (`--no-check-update -c /opt/adguardhome/conf/AdGuardHome.yaml -w /opt/adguardhome/work -h 0.0.0.0`).
 - Runs as `65532:65532`. Upstream runs as root.
-- Port 53 without root and without sysctl: `cap_net_bind_service=+ep` is set as a file capability on the binary in the build stage. It survives the stage-to-stage `COPY` (the binary is copied without `--chown`, which would clear it); `test/smoke.sh` proves it by serving DNS on :53 as uid 65532 with `--read-only --cap-drop ALL --cap-add NET_BIND_SERVICE`.
+- Port 53 without root and without sysctl: AdGuard Home's first-run check (`CanBindPrivilegedPorts`) accepts only root or an *ambient* CAP_NET_BIND_SERVICE, which a file capability on its own binary never provides (the first attempt, setcap on AdGuardHome itself, failed CI with "you must run it as administrator" in setup mode). The entrypoint is therefore `cap-launch` (`launcher/main.go`, stdlib only, about 1 MB): it carries `cap_net_bind_service=+eip` as a file capability (set with setcap in a Debian build stage; the xattr survives the stage-to-stage `COPY`, which must not use `--chown`), raises the capability as ambient and `exec`s AdGuard Home. `test/smoke.sh` proves it by serving DNS on :53 as uid 65532 with `--read-only --cap-drop ALL --cap-add NET_BIND_SERVICE`, and the generic smoke test starts the image in setup mode (no config).
+- `-h 0.0.0.0` from the brief is dropped: in v1.0.2 it is a no-op that prints a deprecation warning (the web UI binds 0.0.0.0:3000 by default).
+- Built from source: the release binary has Go 1.27.4 and x/net 0.63.0 with fixable HIGH CVEs (Trivy failed CI), so the image uses Go 1.27.5 and x/net 0.64.0 with upstream's ldflags, the symbol table kept.
 - Same paths as upstream: `/opt/adguardhome/work` and `/opt/adguardhome/conf`, both owned by 65532 in the image.
 
 ## Left out
@@ -42,8 +44,8 @@ services:
 
 ### Failure modes
 
-- File capabilities are only applied when the capability is in the container's bounding set. With `cap_drop: [ALL]` and no `cap_add: [NET_BIND_SERVICE]` the kernel refuses to exec the binary (`operation not permitted`) and the container does not start.
-- `no-new-privileges` blocks file capabilities, so the process would start without the capability and fail to bind :53 (`permission denied`). Do not set it.
+- File capabilities are only applied when the capability is in the container's bounding set. With `cap_drop: [ALL]` and no `cap_add: [NET_BIND_SERVICE]` the kernel refuses to exec `cap-launch` (`operation not permitted`) and the container does not start.
+- `no-new-privileges` blocks file capabilities: `cap-launch` prints a warning and starts AdGuard Home without the capability, which then cannot bind :53 (or refuses the first run). Do not set it.
 - With the capability the process can bind any port; ports above 1023 (the web wizard on 3000) need nothing.
 
 ### Migrating from `adguard/adguardhome`

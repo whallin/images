@@ -52,4 +52,3 @@ if docker run --rm --name "$c-neg" --cap-drop ALL "$IMAGE_REF" --version &> /dev
 else
   echo "as documented: without cap_add NET_BIND_SERVICE the container does not start"
 fi
-docker run --name "$c-neg" -d -p 127.0.0.1::3000 "$IMAGE_REF" > /dev/null; sleep 3; docker ps -a --filter name="$c-neg"; docker logs "$c-neg" 2>&1 | tail -20
