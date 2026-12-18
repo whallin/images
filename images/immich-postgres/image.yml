@@ -1,0 +1,18 @@
+description: Immich's PostgreSQL with VectorChord and pgvector on a pruned Debian bookworm root; no gosu, JIT or perl
+source: https://github.com/immich-app/base-images
+licence: AGPL-3.0-only
+# The version follows the tag Immich's docker-compose.yml pins (<pg major>-vectorchord<version>); it
+# is bumped by hand together with build-args below, and a PostgreSQL major needs a data migration.
+version: "18-vectorchord0.5.3"
+revision: 1
+compare: ghcr.io/immich-app/postgres:{version}
+build-args:
+  PG_MAJOR: "18"
+  VECTORCHORD_VERSION: "0.5.3"
+  VECTORCHORD_SHA256: 5323f58f22fc1882039aeb936cf0631d8a922bd1ee34042debfc9e865a2283d6
+  PGVECTOR_VERSION: "0.8.7"
+smoke:
+  settle: 15
+  env:
+    POSTGRES_PASSWORD: smoke
+    POSTGRES_DB: immich
