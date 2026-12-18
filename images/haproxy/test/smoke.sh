@@ -103,6 +103,7 @@ run443() {   # run443 <entrypoint>
     -v "$dir/certs:/usr/local/etc/haproxy/certs:ro" "$ref" -W -db -f /usr/local/etc/haproxy/haproxy.cfg > /dev/null
 }
 tls() { curl -fsS --max-time 2 --cacert "$dir/cert.crt" --resolve smoke.test:443:127.0.0.1 https://smoke.test/ 2> /dev/null || :; }
+docker rm -f "$name" > /dev/null
 run443 /usr/local/sbin/haproxy-bind
 for _ in $(seq 1 100); do [[ "$(tls)" == secure ]] && break; sleep 0.2; done
 [[ "$(tls)" == secure ]] || fail "haproxy-bind did not serve TLS on :443 as uid 99"
