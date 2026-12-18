@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# NZBHydra2 from the upstream Linux amd64 release on distroless static. The release's `core` is a GraalVM native
+# NZBHydra2 from the upstream Linux amd64 release on distroless base. The release's `core` is a GraalVM native
 # image (statically linked), so no JRE is needed and the Python wrapper (nzbhydra2wrapperPy3.py) is not shipped:
 # core starts directly with the arguments the wrapper would pass. Left out: the wrapper, the init-system samples
 # (systemd, sysv, upstart, rc.d), LinuxServer's s6-overlay, PUID/PGID handling and the Ubuntu base.
@@ -17,10 +17,10 @@ ADD --checksum=sha256:2c8af0d759feb6eb2cd70ed7ce2e6fc8313fc83c8384502b10136fbaf8
 RUN mkdir -p /out/app/nzbhydra2 /out/config /out/tmp \
  && unzip -q /nzbhydra2.zip core readme.md changelog.md LICENSE -d /out/app/nzbhydra2 \
  && upx -d -q /out/app/nzbhydra2/core && chmod 755 /out/app/nzbhydra2/core && chmod 1777 /out/tmp \
- && ldd /out/app/nzbhydra2/core | sed 's/^/LDD: /' && file /out/app/nzbhydra2/core 2>&1 | sed 's/^/FILE: /' || true \
+ && ldd /out/app/nzbhydra2/core | sed 's/^/LDD: /' && (grep -aoE '[A-Za-z0-9_./-]*(cacerts|trustStore|ca-certificates|ssl/certs)[A-Za-z0-9_./-]*' /out/app/nzbhydra2/core | sort -u | head -30 | sed 's/^/CERT: /' || true) \
  && find /out -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 
-FROM gcr.io/distroless/static-debian13@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
+FROM gcr.io/distroless/base-debian13@sha256:90ec1ffea069bc956aefca8e868eaf22db7126950e25fc63913c07a5c518ec75
 LABEL org.opencontainers.image.licenses="GPL-3.0-only"
 COPY --from=build /out/app/nzbhydra2 /app/nzbhydra2
 COPY --from=build --chown=1000:1000 /out/config /config
