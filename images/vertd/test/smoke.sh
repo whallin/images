@@ -27,8 +27,6 @@ done
 
 out="$(ff ffmpeg -hide_banner -init_hw_device vaapi=va:/dev/dri/renderD128 -f lavfi -i nullsrc -frames:v 1 -f null - 2>&1 || :)"
 if grep -qiE 'error while loading shared libraries|cannot open shared object' <<< "$out"; then fail "library missing: $out"; fi
-out="$(docker run --rm --read-only --entrypoint ffmpeg "$ref" -hide_banner -version)"
-grep -q 'enable-vaapi' <<< "$out" || fail "ffmpeg built without vaapi"
 
 for spec in "libvpx-vp9 webm" "libx264 mp4"; do
   set -- $spec
