@@ -23,7 +23,7 @@ RUN set -eux; \
       /var/lib/apt/lists /var/cache/apt /var/cache/debconf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
       /usr/lib/*-linux-gnu/libLLVM* /usr/lib/*-linux-gnu/libgallium* /usr/lib/*-linux-gnu/libz3* /usr/lib/*-linux-gnu/dri \
       /usr/src/app/lib/python3*/site-packages/pip /usr/src/app/lib/python3*/site-packages/pip-* \
-      /usr/src/app/lib/python3*/site-packages/setuptools* /usr/src/app/lib/python3*/site-packages/_distutils_hack \
+      /usr/src/app/lib/python3*/site-packages/setuptools* /usr/src/app/lib/python3*/site-packages/_distutils_hack /usr/src/app/lib/python3*/site-packages/distutils-precedence.pth \
       /usr/src/app/bin/pip /usr/src/app/bin/pip3*; \
     rm -f /usr/bin/apt /usr/bin/apt-get /usr/bin/apt-cache /usr/bin/apt-config /usr/bin/apt-key /usr/bin/apt-mark; \
     find /opt/google/chrome/locales -name '*.pak' ! -name en-US.pak ! -name sv.pak -delete; \

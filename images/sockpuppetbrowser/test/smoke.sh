@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sock Puppet Browser smoke test (IMAGE_REF). Starts the proxy twice (headless, then headful under Xvfb), each
-# with --cap-drop ALL, a read-only root filesystem and tmpfs /tmp and /dev/shm, and for each:
+# with --cap-drop ALL, a read-only root filesystem and tmpfs /tmp, /dev/shm and the chrome user's home, and for each:
 #   1. /stats answers and reports the Chrome version it probed at start
 #   2. a websocket client (run with the image's own python venv) connects to the proxy on :3000, which launches
 #      a fresh Chrome, and over CDP: Browser.getVersion, loads a data: page with Latin, CJK and emoji text,
@@ -47,12 +47,15 @@ async def main():
 asyncio.run(main())
 '
 
+uid="$(docker run --rm --entrypoint id "$ref" -u)"; gid="$(docker run --rm --entrypoint id "$ref" -g)"
+echo "image user: $uid:$gid"
+
 for mode in headless headful; do
   env=()
   [[ $mode == headful ]] && env=(-e CHROME_HEADFUL=true)
   docker rm -f "$name" &> /dev/null || :
   docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --tmpfs /tmp --tmpfs /dev/shm:size=256m -p 127.0.0.1::8080 "${env[@]}" "$ref" > /dev/null
+    --tmpfs /tmp --tmpfs "/home/chrome:uid=$uid,gid=$gid" --tmpfs /dev/shm:size=256m -p 127.0.0.1::8080 "${env[@]}" "$ref" > /dev/null
   hp="$(docker port "$name" 8080/tcp)"; hp="${hp%%$'\n'*}"; url="http://127.0.0.1:${hp##*:}"
   for _ in $(seq 1 100); do curl -fs -o /dev/null "$url/stats" && break; sleep 0.3; done
   stats="$(curl -fsS "$url/stats")" || fail "$mode: /stats not answering"
