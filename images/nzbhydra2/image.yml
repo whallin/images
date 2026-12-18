@@ -1,0 +1,12 @@
+description: NZBHydra2 (Usenet indexer meta search) from the native-image release on distroless static, no wrapper, JRE or s6
+source: https://github.com/theotherp/nzbhydra2
+licence: GPL-3.0-only
+# renovate: datasource=github-releases depName=theotherp/nzbhydra2 extractVersion=^v(?<version>.+)$
+version: 9.5.0
+revision: 1
+compare: linuxserver/nzbhydra2:{version}
+platforms: [linux/amd64]
+smoke:
+  port: 5076
+  path: /
+  timeout: 120
