@@ -9,6 +9,15 @@
 - **Not a PIE build** (upstream's `make miniflux` uses `-buildmode=pie`). Symbols kept, `-trimpath` on.
 - **Same runtime as upstream:** UID/GID 65532, `LISTEN_ADDR=0.0.0.0:8080`, entrypoint `/usr/bin/miniflux`, configuration through environment variables. `linux/amd64` only.
 
+## Measurements (CI, uncompressed image size)
+
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 27.0 | 0.81 | 11.2 |
+| `ghcr.io/miniflux/miniflux:2.3.6-distroless` | 48.4 | 0.82 | 13.1 |
+
+Gate: `enforce`, smaller and lighter; start time is a tie.
+
 ## Running it
 
 ```yaml
