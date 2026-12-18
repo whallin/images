@@ -47,8 +47,9 @@ echo "DNS on :53 answered as uid 65532 with a read-only root and only NET_BIND_S
 
 # Documented failure mode, informational only: without NET_BIND_SERVICE in the bounding set the
 # kernel refuses to exec a binary carrying the file capability.
-if docker run --name "$c-neg" --cap-drop ALL "$IMAGE_REF" --version &> /dev/null; then
+if docker run --rm --name "$c-neg" --cap-drop ALL "$IMAGE_REF" --version &> /dev/null; then
   echo "note: started without NET_BIND_SERVICE"
 else
   echo "as documented: without cap_add NET_BIND_SERVICE the container does not start"
 fi
+docker run --name "$c-neg" -d -p 127.0.0.1::3000 "$IMAGE_REF" > /dev/null; sleep 3; docker ps -a --filter name="$c-neg"; docker logs "$c-neg" 2>&1 | tail -20
