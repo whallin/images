@@ -18,7 +18,7 @@ Upstream: `ghcr.io/cedya77/aiometadata:4.3.2` (`node:24-alpine`, runs as root, `
 | ours | 329.1 | 0.97 | 439.6 |
 | `ghcr.io/cedya77/aiometadata:4.3.2` | 433.1 | 1.03 | 634.6 |
 
-Gate: `enforce`, better on all three. "Ready" is `/health/live`. The memory figure is sampled 5 s after ready while the startup initialisers (anime mappings, IMDb ratings, ...) are still loading, so it varies between runs; the difference to upstream is mostly the base (no Alpine/musl allocator) and not a tuning of ours.
+Gate: `enforce`, better on all three. "Ready" is `/health/live`. The memory figure is sampled 5 s after ready while the startup initialisers (anime mappings, IMDb ratings, ...) are still loading, so it varies between runs; the difference to upstream was not investigated (no tuning of ours; the base differs: glibc instead of musl).
 The custom smoke test (`test/smoke.sh`) runs under `--read-only --cap-drop ALL`, checks `/health/ready` is 200, serves `/`, `/configure` and `/favicon.png`, and that `docker stop` ends it promptly.
 
 Not verified: PostgreSQL as `DATABASE_URI` (CI uses SQLite), real metadata requests (no TMDB/TVDB keys in CI), poster cache (sharp image resizing) and the Jellyfin websocket features. Only the module loading of `sharp` was checked.
