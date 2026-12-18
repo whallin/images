@@ -150,7 +150,11 @@ COPY --from=engine /out/aiostreams-engine /usr/local/bin/aiostreams-engine
 COPY --from=app /out/app /app
 COPY --from=app --chown=65532:65532 /out/data /app/data
 # Upstream's settings: preloaded mimalloc, small young generation, `gc` exposed for the server's own GC calls.
+# Added: mimalloc returns freed pages to the OS at once (reset_delay in 2.0, purge_delay in 2.1+; CI measured
+# 136 MiB vs 150-175 MiB resident 28 s after start in two runs each).
 ENV LD_PRELOAD=/usr/local/lib/libmimalloc.so \
+    MIMALLOC_RESET_DELAY=0 \
+    MIMALLOC_PURGE_DELAY=0 \
     NODE_OPTIONS="--max-semi-space-size=8 --expose-gc"
 EXPOSE 3000
 VOLUME /app/data
