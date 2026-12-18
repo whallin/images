@@ -40,7 +40,7 @@ COPY --from=build /prune/json/ ./
 COPY --from=build /prune/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY overrides.yaml /overrides.yaml
 # v5.3.2's lockfile pins versions with fixable HIGH/CRITICAL advisories (better-auth 1.7.5, the MCP SDK
-# 1.30.0, body-parser, cross-spawn, undici, ws, engine.io and others). overrides.yaml bumps each to the
+# 1.30.0, body-parser, cross-spawn, undici, ws, engine.io, sharp and others). overrides.yaml bumps each to the
 # first fixed release (same minor or inside the declared range); the install is then not frozen. The
 # development-only packages the lockfile pulls in as peers (next, vite, vitest, happy-dom, solid-js,
 # TypeScript and its native compiler) are never imported by the server bundle and are removed.
