@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,t
 ADD --checksum=sha256:65272303eebdbf85f12a752e3c6e779c2761aa77f98ee03f9ff20134314fec2c \
     https://github.com/AdguardTeam/AdGuardHome/releases/download/v${VERSION}/AdGuardHome_linux_amd64.tar.gz /agh.tgz
 RUN mkdir -p /out/opt/adguardhome/work /out/opt/adguardhome/conf \
- && tar xzf /agh.tgz -C /tmp AdGuardHome/AdGuardHome \
+ && tar xzf /agh.tgz -C /tmp ./AdGuardHome/AdGuardHome \
  && install -m 0755 /tmp/AdGuardHome/AdGuardHome /out/AdGuardHome \
  && setcap cap_net_bind_service=+ep /out/AdGuardHome \
  && getcap /out/AdGuardHome
