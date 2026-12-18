@@ -82,10 +82,11 @@ echo "== 4. graceful" >&2
 # 4. graceful stop through STOPSIGNAL
 docker stop -t 20 "$name" > /dev/null
 [[ "$(docker inspect -f '{{.State.ExitCode}}' "$name")" == 0 ]] || fail "unclean exit on stop"
+d() { timeout 40 docker "$@"; }   # a hung daemon call fails the test instead of the job
 echo "== 5. privileged" >&2
 # 5. privileged port as uid 99 with unprivileged ports restricted (the host-network default), certificates from a directory (crt <dir>)
 mkdir "$dir/certs"
-openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=smoke.test -addext subjectAltName=DNS:smoke.test \
+timeout 60 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=smoke.test -addext subjectAltName=DNS:smoke.test \
   -keyout "$dir/certs/smoke.pem" -out "$dir/cert.crt" 2> /dev/null
 cat "$dir/cert.crt" >> "$dir/certs/smoke.pem"
 chmod 755 "$dir/certs"; chmod 644 "$dir/certs/smoke.pem"
@@ -103,21 +104,21 @@ frontend tls
 EOF
 chmod 644 "$dir/haproxy.cfg"
 run443() {   # run443 <entrypoint>
-  docker run -d --name "$name" --sysctl net.ipv4.ip_unprivileged_port_start=1024 -p 127.0.0.1::443 --user 99:99 --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE \
+  d run -d --name "$name" --sysctl net.ipv4.ip_unprivileged_port_start=1024 -p 127.0.0.1::443 --user 99:99 --read-only --cap-drop ALL --cap-add NET_BIND_SERVICE \
     --security-opt no-new-privileges --entrypoint "$1" -v "$dir/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
     -v "$dir/certs:/usr/local/etc/haproxy/certs:ro" "$ref" -W -db -f /usr/local/etc/haproxy/haproxy.cfg > /dev/null
 }
 tls() {
-  local p; p="$(docker port "$name" 443/tcp 2> /dev/null)" || return 0; p="${p%%$'\n'*}"; p="${p##*:}"
-  curl -fsS --max-time 2 --cacert "$dir/cert.crt" --resolve "smoke.test:$p:127.0.0.1" "https://smoke.test:$p/" 2> /dev/null || :
+  local p; p="$(d port "$name" 443/tcp 2> /dev/null)" || return 0; p="${p%%$'\n'*}"; p="${p##*:}"
+  timeout 10 curl -fsS --max-time 2 --cacert "$dir/cert.crt" --resolve "smoke.test:$p:127.0.0.1" "https://smoke.test:$p/" 2> /dev/null || :
 }
-docker rm -f "$name" > /dev/null
+d rm -f "$name" > /dev/null
 run443 /usr/local/sbin/haproxy-bind
 for _ in $(seq 1 100); do [[ "$(tls)" == secure ]] && break; sleep 0.2; done
 [[ "$(tls)" == secure ]] || fail "haproxy-bind did not serve TLS on :443 as uid 99"
-docker rm -f "$name" > /dev/null
+d rm -f "$name" > /dev/null
 echo "== plain haproxy on :443" >&2
 run443 /usr/local/sbin/haproxy
 sleep 2
-[[ "$(docker inspect -f '{{.State.Running}}' "$name")" == false ]] || fail "plain haproxy bound :443 without the file capability"
+[[ "$(d inspect -f '{{.State.Running}}' "$name")" == false ]] || fail "plain haproxy bound :443 without the file capability"
 echo "haproxy smoke test passed"
