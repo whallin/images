@@ -13,7 +13,7 @@ trap 'docker rm -f "$name" &> /dev/null || :; docker volume rm "$vol" &> /dev/nu
 fail() { docker logs "$name" >&2 || :; echo "$1" >&2; exit 1; }
 up() {
   docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges \
-    -e "SECRET_KEY=$key" -v "$vol:/app/data" -p 127.0.0.1::3000 "$ref" > /dev/null
+    -e "SECRET_KEY=$key" -e BASE_URL=http://localhost:3000 -v "$vol:/app/data" -p 127.0.0.1::3000 "$ref" > /dev/null
   hp="$(docker port "$name" 3000/tcp)"; hp="${hp%%$'\n'*}"; hp="${hp##*:}"
   for _ in $(seq 1 200); do
     curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$hp/api/v1/status" 2> /dev/null && return 0

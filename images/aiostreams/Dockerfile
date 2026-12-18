@@ -13,6 +13,10 @@ ARG DEBIAN=debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8
 ARG BASE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 ARG VERSION
 ARG SRC_SHA256=17029b1f04dd3ce05bc9a572cad32487d04ae40908990bdb650e3cdbf0424c24
+# Commit and committer date of the v${VERSION} tag, for resources/metadata.json (upstream's CI generates it
+# from git, which the source archive does not carry); bump together with VERSION and SRC_SHA256.
+ARG SRC_COMMIT=dace709f6f7390d0395cfed2e18812538961ee2c
+ARG SRC_COMMIT_TIME=2026-12-15T13:57:26.000Z
 ARG ENGINE_VERSION=v1.2.11
 ARG ENGINE_SHA256=dba06012ab9e6ecb274fdcb2233bc546af051e807d5d76f925011bccea9f8390
 ARG IMPERSONATE_VERSION=v0.1.2
@@ -24,6 +28,8 @@ ARG FFMPEG_SHA256=7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178
 FROM ${NODE} AS app
 ARG VERSION
 ARG SRC_SHA256
+ARG SRC_COMMIT
+ARG SRC_COMMIT_TIME
 ARG SOURCE_DATE_EPOCH
 ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0 npm_config_store_dir=/pnpm-store
 # Toolchain for native addons without a prebuilt binary for this platform (compiled by node-gyp).
@@ -45,6 +51,8 @@ RUN --mount=type=cache,target=/pnpm-store --mount=type=cache,target=/root/.cache
  && pnpm run build \
  && rm -rf node_modules packages/*/node_modules \
  && pnpm install --prod --frozen-lockfile --filter '@aiostreams/server...'
+# scripts/generateMetadata.cjs (channel stable) minus the git calls: the status API and logs report these.
+RUN node -e "const {version,description}=require('./package.json'),e=process.env,d=new Date(e.SOURCE_DATE_EPOCH*1000).toISOString();require('fs').writeFileSync('resources/metadata.json',JSON.stringify({version,description,tag:'v'+version,channel:'stable',commitHash:e.SRC_COMMIT.slice(0,8),buildTime:d,commitTime:e.SRC_COMMIT_TIME},null,2))"
 RUN mkdir -p /out/app/packages/core /out/app/packages/server /out/app/data \
  && cp package.json LICENSE /out/app/ \
  && cp packages/core/package.json /out/app/packages/core/ \

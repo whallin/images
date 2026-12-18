@@ -12,4 +12,5 @@ smoke:
   path: /api/v1/status
   timeout: 90
   env:
+    BASE_URL: http://localhost:3000
     SECRET_KEY: "0000000000000000000000000000000000000000000000000000000000000001"
