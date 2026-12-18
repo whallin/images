@@ -18,7 +18,14 @@ Behaviour differences to know:
 
 ## Measured (CI, amd64 runner)
 
-TBD
+| | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | ---: | ---: | ---: |
+| ours | 71.3 | n/a | 48.5 |
+| `ghcr.io/justarchinet/archisteamfarm:7.0.0.12` | 304.4 | n/a | 46.3 |
+
+ASF has no HTTP endpoint without a config, so the generic gate waits a fixed 15 s (`smoke.settle`) and ready time is not measured; the custom smoke test starts ASF with an `IPC.config` and checks `/Api/ASF`, the web UI, password refusal and a prompt `docker stop`.
+
+Gate: `enforce`, better on size (4.3x smaller). Idle memory is on par (about 5% higher, within run-to-run noise).
 
 ## Running it
 
@@ -27,7 +34,7 @@ services:
   asf:
     image: ghcr.io/whallin/archisteamfarm:7.0.0.12-r1
     read_only: true
-    tmpfs: [/tmp]
+    tmpfs: ["/tmp/.dotnet:mode=1777"]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     user: "1000:1000"
