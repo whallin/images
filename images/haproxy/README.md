@@ -34,13 +34,37 @@ A runtime socket still works if your config declares one (`stats socket`) in a w
 
 ## Differences that can break a config
 
-- Not root. Config lines that need root fail: `user haproxy`/`group haproxy`, `chroot`, `setcap`-style
-  low ports (<1024; use `net.ipv4.ip_unprivileged_port_start=0` as a sysctl or bind high ports).
-  Remove `user`/`group`/`chroot` from `global`.
-- Certificate and map files referenced by the config must be readable by uid 99.
+- Not root. Config lines that need root fail: `user haproxy`/`group haproxy`, `chroot`. Remove them from
+  `global`. Ports below 1024 need one of the settings in "Binding :443 as non-root".
+- Certificate, map and list files referenced by the config must be readable by uid 99, and the directories
+  traversable (`chown -R 99:99`, or mode 755 on directories and 644 on files). A root-only `0700` certs
+  directory, as the root-running upstream image tolerated, fails with `unable to stat SSL certificate`.
+- A `stats socket` is created by uid 99, so `mode 600` makes it usable only by uid 99. Put it in a directory
+  uid 99 can write.
 - No Lua (`lua-load`, `lua-prepend-path`) and no `quic`/`h3` binds: such configs are rejected at start.
 - `log stdout format raw local0` works; `log /dev/log` does not (no syslog socket).
 - The upstream `/start.sh` features (`HAPROXY_*` env, s6 `services.d`, Data Plane API env) are gone.
+
+## Binding :443 as non-root
+
+Docker gives a non-root process no ambient capabilities, so `cap_drop: [ALL]` plus
+`cap_add: [NET_BIND_SERVICE]` is not enough on its own for uid 99. Pick one:
+
+- **Bridge network:** set the sysctl `net.ipv4.ip_unprivileged_port_start=0` (Docker sets it for you on
+  recent versions). The default entrypoint works.
+- **Host network** (sysctl not settable): use `/usr/local/sbin/haproxy-bind`, the same binary with the
+  file capability `cap_net_bind_service=+ep`. It works with `--security-opt no-new-privileges`, but needs
+  `NET_BIND_SERVICE` in the container's capabilities and fails to start without it (hence it is not the
+  default entrypoint). The smoke test runs exactly this: host network, uid 99, `cap_drop: [ALL]`,
+  `cap_add: [NET_BIND_SERVICE]`, `no-new-privileges`, TLS on `:443` from a mounted `crt` directory.
+
+```yaml
+    network_mode: host
+    entrypoint: ["/usr/local/sbin/haproxy-bind"]
+    command: ["-W", "-db", "-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+```
 
 ## Measured (CI, vs `haproxytech/haproxy:alpine-s6-3.4.10`)
 
@@ -57,7 +81,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     sysctls:
-      net.ipv4.ip_unprivileged_port_start: 0   # only if you bind :80/:443 inside the container
+      net.ipv4.ip_unprivileged_port_start: 0   # bridge network, if you bind :80/:443 inside the container
     volumes:
       - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro   # same path as upstream; readable by 99
       # - ./certs:/usr/local/etc/haproxy/certs:ro
@@ -66,7 +90,7 @@ services:
 ```
 
 No `tmpfs` is needed unless your config writes (a `stats socket` or `server-state-file`): mount a
-`tmpfs` such as `/run/haproxy:uid=99,gid=99` and point the config at it. No `cap_add` is needed. Drop the
+`tmpfs` such as `/run/haproxy:uid=99,gid=99` and point the config at it. No `cap_add` is needed on a bridge network with the sysctl; on the host network see "Binding :443 as non-root". Drop the
 `5555` port and any `/etc/s6-overlay`, `dataplaneapi` volumes. Reload with
 `docker kill -s USR2 haproxy`; check a config with
 `docker run --rm -v ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro ghcr.io/whallin/haproxy:3.4.10-r1 -c -f /usr/local/etc/haproxy/haproxy.cfg`.
