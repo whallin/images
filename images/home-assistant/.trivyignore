@@ -1,0 +1,13 @@
+# go2rtc (camera streaming sidecar, listens on loopback only) is a prebuilt Go binary from the upstream
+# image; these stdlib/x/net fixes need a go2rtc rebuild by Home Assistant. Dropped when the next upstream
+# image ships a rebuilt binary.
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
+# oauthlib 3.3.1 -> 4.0 is a major release; Home Assistant's requests-oauthlib integrations are pinned
+# to 3.x by upstream, so the bump is left to them.
+CVE-2026-118669
+CVE-2026-49272
