@@ -4,17 +4,22 @@
 FROM ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d AS upstream
 
 FROM upstream AS prune
-RUN set -eux; \
-    echo "=== top-level sizes"; du -xsh /* 2>/dev/null | sort -rh | head -30; \
-    echo "=== biggest dirs"; du -xk -d4 / 2>/dev/null | sort -rn | head -60; \
-    echo "=== site-packages biggest"; du -xk -d1 /usr/local/lib/python3*/site-packages | sort -rn | head -40; \
-    echo "=== setuid/setgid"; find / -xdev -perm /6000 -type f; \
-    echo "=== by kind (KiB)"; \
-    for p in '*.a' '*.pyi' '*.h' '*.md' '*.txt' '*.c' '*.cpp' '*.pxd' '*.pyx' '*.js.map' '*.po' '*.mo'; do \
-      echo "$p $(find / -xdev -name "$p" -type f -printf '%k\n' 2>/dev/null | awk '{s+=$1} END {print s+0}')"; done; \
-    echo "dirs tests/test $(find / -xdev -type d \( -name tests -o -name test \) -prune -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"; \
-    echo "pycache $(find / -xdev -type d -name __pycache__ -prune -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"; \
-    echo "apk cache"; du -sk /var/cache/apk /root/.cache /usr/share/doc /usr/share/man /usr/share/info /usr/share/locale /usr/include /usr/share/zoneinfo 2>&1 || true
+# Evidence for the deletions: where the bytes are.
+RUN <<'REPORT'
+#!/bin/sh
+echo "=== top-level sizes"; du -xsk /* 2>/dev/null | sort -rn | head -30
+echo "=== biggest dirs"; du -xk -d4 / 2>/dev/null | sort -rn | head -70
+echo "=== site-packages biggest"; du -xk -d1 /usr/local/lib/python3*/site-packages 2>/dev/null | sort -rn | head -50
+echo "=== setuid/setgid"; find / -xdev -perm /6000 -type f
+echo "=== by kind (KiB)"
+for p in '*.a' '*.pyi' '*.h' '*.md' '*.txt' '*.c' '*.cpp' '*.pxd' '*.pyx' '*.map' '*.po' '*.mo' '*.pyc' '*.so*'; do
+  echo "$p $(find / -xdev -name "$p" -type f -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"
+done
+echo "tests/test dirs $(find / -xdev -type d \( -name tests -o -name test \) -prune -exec du -sk {} + 2>/dev/null | awk '{s+=$1} END {print s+0}')"
+echo "=== misc"; du -sk /var/cache/apk /root/.cache /usr/share/doc /usr/share/man /usr/share/info /usr/share/locale /usr/include /usr/share/zoneinfo /usr/lib/python3* /usr/local/include 2>&1
+echo "=== apk"; apk info -v 2>/dev/null | head -0; du -sk /usr/lib /usr/local/lib /usr/local/bin /usr/bin /usr/share /usr/src /lib 2>/dev/null
+exit 0
+REPORT
 
 FROM scratch
 COPY --from=prune / /
