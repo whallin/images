@@ -15,7 +15,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,t
  && apt-get install -y --no-install-recommends unzip
 ADD --checksum=sha256:40e8d47c684058fef302971c084b33c041698069772001f14682fe8acddc4e32 \
     https://github.com/JustArchiNET/ArchiSteamFarm/releases/download/${VERSION}/ASF-linux-x64.zip /asf.zip
-RUN mkdir -p /out/app /out/config /out/logs \
+RUN mkdir -p /out/app /out/config /out/logs /out/dotnet \
+ && chmod 1777 /out/dotnet \
  && unzip -q /asf.zip -d /out/app \
  && cd /out/app \
  && rm -rf ArchiSteamFarm-Service.sh ArchiSteamFarm.desktop ArchiSteamFarm@.service ArchiSteamFarm.ico \
@@ -28,6 +29,7 @@ LABEL org.opencontainers.image.licenses="Apache-2.0"
 COPY --from=build /out/app /app
 COPY --from=build --chown=1000:1000 /out/config /app/config
 COPY --from=build --chown=1000:1000 /out/logs /app/logs
+COPY --from=build /out/dotnet /tmp/.dotnet
 # No ICU in the image: culture data is invariant (ASF falls back to English text). HOME and the single-file
 # extraction directory are /tmp so the root filesystem can be read-only with a tmpfs there.
 ENV HOME=/tmp \
