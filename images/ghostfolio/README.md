@@ -36,7 +36,8 @@ every feature.
 | ours | `ghostfolio:3.106.0-r1` | 584.5 | 6.05 | 454.6 |
 | upstream | `ghostfolio/ghostfolio:3.106.0` | 903.6 | 7.57 | 454.2 |
 
-Gate `enforce`: better on size and on time to ready. Idle memory is equal: the heap is the NestJS app, not the image.
+A second CI run gave 5.37 s vs 7.43 s ready and 411.1 vs 452.5 MiB idle memory. Gate `enforce`: better on size and on
+time to ready; idle memory is the same within run-to-run noise (the heap is the NestJS app, not the image).
 
 ## Running it
 
