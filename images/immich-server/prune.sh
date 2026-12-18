@@ -17,7 +17,7 @@ keep() { # keep <dir> <name>...: queue everything in <dir> except the named entr
 
 # Security updates for the shared libraries Trivy flags (apt is still here, and removed below).
 want=(libopenexr-3-1-30 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libssl3t64 openssl-provider-legacy libc6 libc-bin libzstd1
-  postgresql-client-14 postgresql-client-15 postgresql-client-16 postgresql-client-17 postgresql-client-18 postgresql-client-19)
+  postgresql-client-14 postgresql-client-15 postgresql-client-16 postgresql-client-17 postgresql-client-18)
 dpkg-query -W "${want[@]}" >&2
 # ca-certificates is gone from the base, so use plain http (apt verifies the signatures itself).
 sed -i 's#https://#http://#' /etc/apt/sources.list /etc/apt/sources.list.d/* 2> /dev/null || true
