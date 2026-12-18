@@ -12,6 +12,11 @@ fail() {
   docker logs "$name" >&2 || :
   docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}} err={{.State.Error}}' "$name" >&2 || :
   echo "$1" >&2
+  for v in "--user 0:0" "--user 1000:1000" "--user 0:0 --read-only" "--user 0:0 --cap-drop ALL" "--user 0:0 --security-opt seccomp=unconfined"; do
+    echo "diag [$v]:" >&2
+    # shellcheck disable=SC2086
+    timeout 8 docker run --rm $v "$ref" --version >&2 || echo "diag exit=$?" >&2
+  done
   exit 1
 }
 
