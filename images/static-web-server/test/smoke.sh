@@ -2,7 +2,7 @@
 # static-web-server smoke test (IMAGE_REF), under the hardened runtime (--read-only, --cap-drop ALL, UID 65532),
 # serving a read-only /public:
 #   1. assets are 200 with the right Content-Type, the week-long Cache-Control, CORS * and nosniff, uncompressed
-#   2. a missing file, a directory, a dotfile and a missing path are 404, a symlink 403, with `no-cache` and without a listing
+#   2. a missing file, a directory and a dotfile are 404 and a symlink 403, all with `no-cache` and without a listing
 #   3. POST is 405
 set -euo pipefail
 
