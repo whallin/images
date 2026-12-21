@@ -1,0 +1,13 @@
+description: Ollama (local LLM server) built from source with CPU-only inference on distroless cc, non-root, no shell
+source: https://github.com/ollama/ollama
+licence: MIT
+# renovate: datasource=github-releases depName=ollama/ollama extractVersion=^v(?<version>.+)$
+version: 0.40.25
+revision: 1
+compare: ollama/ollama:{version}
+compare-port: 11434
+platforms: [linux/amd64]
+smoke:
+  port: 11434
+  path: /
+  timeout: 90
