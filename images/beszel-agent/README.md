@@ -8,6 +8,7 @@
 - **Non-root.** UID/GID 65532 (upstream runs as root). `/var/lib/beszel-agent` is owned by it.
 - **No `smartctl`.** SMART disk data is unavailable; use upstream's `-alpine` agent image or a host install if you need it.
 - **Without the AMD GPU name table** (`/usr/share/libdrm/amdgpu.ids`); CGO off and no glibc/NVML build, as upstream's default image. `linux/amd64` only.
+- **Gate: `report`.** Upstream's `scratch` image is smaller, because ours adds distroless's `/tmp`, zone data and non-root user.
 - **Same runtime as upstream:** entrypoint `/agent`, configuration through environment variables (`KEY`, `PORT`, `EXTRA_FILESYSTEMS`, ...).
 
 ## Running it
