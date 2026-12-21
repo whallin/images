@@ -33,11 +33,18 @@ ARG TARGETARCH
 ARG SOURCE_DATE_EPOCH
 # The commit tag v${VERSION} points at (the tarball has no .git, so the binary cannot read it itself).
 ARG HOMEBOX_COMMIT=1fd28822634a3d5935c002d569559ef46530d4a0
+# Upstream's go.mod pins go-jose v4.1.5 and golang.org/x/net v0.61.0, which have HIGH CVEs fixed in the versions
+# below. Bumped here; drop each once upstream's go.mod is past it.
+# renovate: datasource=go depName=github.com/go-jose/go-jose/v4
+ARG GOJOSE_VERSION=v4.1.9
+# renovate: datasource=go depName=golang.org/x/net
+ARG XNET_VERSION=v0.65.0
 ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
 WORKDIR /src/backend
-COPY --from=src /src/backend/go.mod /src/backend/go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY --from=src /src/backend ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go get github.com/go-jose/go-jose/v4@${GOJOSE_VERSION} golang.org/x/net@${XNET_VERSION} \
+ && go mod tidy && go mod download
 RUN rm -rf app/api/public
 COPY --from=frontend /src/frontend/.output/public app/api/static/public
 # Symbol table kept (-w only, no -s) for eBPF profiling; Go keeps frame pointers.
