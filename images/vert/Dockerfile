@@ -3,8 +3,8 @@
 # Go file server on scratch instead of nginx on Alpine. VERT publishes no tags or releases, so the source
 # is pinned by commit (image.yml build-arg COMMIT) and `version` is that commit's date.
 # The PUB_* values are compiled into the JavaScript at build time (SvelteKit static env). They are
-# upstream's docker.yml defaults, so the page behaves like ghcr.io/vert-sh/vert (default converter
-# server https://vertd.vert.sh, Stripe donation key, no Plausible). Override via image.yml build-args;
+# upstream's docker.yml defaults, so the page behaves like ghcr.io/vert-sh/vert (Stripe donation key,
+# no Plausible), except PUB_VERTD_URL, which image.yml overrides (upstream default https://vertd.vert.sh). Override via image.yml build-args;
 # a different vertd can also be added at run time under Settings in the web UI.
 # Left out: nginx, Alpine, curl and upstream's HEALTHCHECK, source maps, arm64 (amd64 only here).
 # The server replicates upstream's nginx/default.conf: try_files with /index.html fallback and the same
