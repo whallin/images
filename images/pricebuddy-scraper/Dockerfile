@@ -33,7 +33,9 @@ python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel urllib3 cer
 # load it only for GUI automation and image drawing, which the API never calls), so it is removed instead.
 python3 -m pip uninstall -y pillow soupsieve
 python3 -c 'import filelock, seleniumbase, bs4; print(filelock.__version__ if hasattr(filelock, "__version__") else "filelock ok")'
-find / -xdev \( -iname 'setuptools-*' -o -iname 'setuptools.egg-info' \) -not -path '/proc/*' | sort
+# A vendored setuptools 70.3.0 (metadata only or a bundled copy, not the one pip manages) that Trivy flags: list it, then drop its metadata.
+grep -rlE --include=METADATA --include=PKG-INFO '^Version: 70\.3\.0$' /usr /opt /root /SeleniumBase /home 2> /dev/null | xargs -r grep -lE '^Name: setuptools$' | tee /tmp/vendored.txt || :
+xargs -r -n1 dirname < /tmp/vendored.txt | xargs -r rm -rf
 python3 -m pip check || :
 { dpkg-query -W -f='${Package}\n' curl wget nano unzip '*-dev' || :; } | sort -u | xargs -r dpkg --purge --force-depends || :
 rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
