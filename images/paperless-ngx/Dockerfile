@@ -99,7 +99,12 @@ cp "$font" /out/usr/share/fonts/liberation/LiberationSerif-Regular.ttf
 export LD_LIBRARY_PATH=/usr/local/lib
 { find /usr/local -type f \( -name '*.so' -o -name '*.so.*' \); echo "$bins" | tr ' ' '\n'; \
   echo /usr/local/bin/python3.14; echo /usr/lib/x86_64-linux-gnu/libmagic.so.1; } | sort -u | xargs ldd > /ldd.txt 2>/dev/null || true
-if grep 'not found' /ldd.txt; then echo "unresolved shared libraries" >&2; exit 1; fi
+# Wheels bundle their own libraries (numpy.libs/libquadmath-<hash>.so, ...) that sibling libraries find only
+# through the RPATH of the module that loads them: those must exist under site-packages, anything else is missing.
+grep 'not found' /ldd.txt | awk '{print $1}' | sort -u > /nf.txt || true
+while read -r lib; do
+  if [ -z "$(find "$site" -name "$lib" -print -quit)" ]; then echo "unresolved shared library: $lib" >&2; exit 1; fi
+done < /nf.txt
 grep -o '=> /[^ ]*' /ldd.txt | cut -c4- | sed 's,^/lib/,/usr/lib/,' | sort -u \
   | grep -vE '^/usr/local/|/(ld-linux-x86-64|libc|libm|libdl|libpthread|librt|libutil|libresolv|libanl|libnss_[a-z]+)\.so' > /libs.txt
 tar -chf - -T /libs.txt 2> /dev/null | tar -xf - -C /out
