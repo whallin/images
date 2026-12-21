@@ -1,0 +1,16 @@
+description: paperless-ngx document management repacked onto distroless with a static Go supervisor, without the AI stack, barcodes, flower or MariaDB client
+source: https://github.com/paperless-ngx/paperless-ngx
+licence: GPL-3.0-only
+# renovate: datasource=docker depName=ghcr.io/paperless-ngx/paperless-ngx
+version: 3.6.2
+revision: 1
+compare: ghcr.io/paperless-ngx/paperless-ngx:{version}
+compare-port: 8000
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 8000
+  path: /
+  timeout: 180
+  env:
+    PAPERLESS_SECRET_KEY: smoke-test-secret-0123456789abcdef0123456789
