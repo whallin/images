@@ -1,8 +1,8 @@
-description: Reactive Resume v5 (resume builder) built from the release tag on distroless Node, no shell or apt
+description: Reactive Resume v6 (resume builder) built from the release tag on distroless Node, no shell or apt
 source: https://github.com/reactive-resume/reactive-resume
 licence: MIT
-# renovate: datasource=github-releases depName=reactive-resume/reactive-resume extractVersion=^v(?<version>5\..+)$
-version: 5.3.2
+# renovate: datasource=github-releases depName=reactive-resume/reactive-resume extractVersion=^v(?<version>6\..+)$
+version: 6.1.3
 revision: 1
 compare: ghcr.io/reactive-resume/reactive-resume:v{version}
 compare-port: 3000
@@ -14,4 +14,4 @@ smoke:
   timeout: 120
   env:
     APP_URL: http://localhost:3000
-    AUTH_SECRET: smoke-test-secret
+    AUTH_SECRET: smoke-test-secret-0123456789abcdef-0123456789
