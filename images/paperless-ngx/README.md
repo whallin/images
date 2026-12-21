@@ -2,7 +2,7 @@
 
 [paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) (Django + Angular, celery, granian) on distroless
 cc, built for a deployment with external PostgreSQL and Redis (Valkey works), OCR in English and Swedish, Tika and
-Gotenberg over HTTP, IMAP mail ingestion, the local classifier, and no AI/LLM features. Port 8000.
+Gotenberg over HTTP, IMAP mail ingestion, the local classifier, and the AI features against an Ollama server only (no torch, no OpenAI-compatible backend). Port 8000.
 
 ## What is different from upstream
 
@@ -18,7 +18,7 @@ listed below.
 | shell, curl, apt, gosu | yes | no |
 | `HEALTHCHECK` | `curl localhost:8000` | none (check `GET /` or `/accounts/login/` from outside) |
 | OCR data | eng, deu, fra, ita, spa (+ `PAPERLESS_OCR_LANGUAGES` installed with apt at start) | eng, swe and osd, baked in |
-| Python packages | everything in `uv.lock` | without torch, sentence-transformers, transformers, llama-index-*, openai, ollama, sqlite-vec, zxing-cpp, flower, mysqlclient and the packages only they need |
+| Python packages | everything in `uv.lock` | without torch, sentence-transformers, transformers, llama-index-embeddings-huggingface/-openai*, llama-index-llms-openai*, openai, zxing-cpp, flower, mysqlclient and the packages only they need |
 | web UI languages | 38 full Angular builds (8 MiB each, twice) | `en-US`, `en-GB`, `sv-SE` (`UI_LOCALES` build arg); other languages are not selectable |
 | bytecode | compiled at container start | compiled at build (hash-checked), nothing to write at start |
 
@@ -35,11 +35,11 @@ that, together with docker's `stop_grace_period`).
 
 ### Pruned, and why that is safe
 
-- **AI/LLM** (`PAPERLESS_AI_ENABLED`, the LLM index, chat, AI suggestions): every import of `llama_index`, `openai`,
-  `ollama`, `sentence_transformers` and `sqlite_vec` in the application is inside a function (or `TYPE_CHECKING`) in
-  `paperless_ai/`, reached only after `AIConfig().llm_index_enabled` or the AI workflow action. The build imports the
-  settings, ASGI app, celery app, tasks, classifier, mail and OCR modules with the packages gone, and the smoke test
-  consumes a document. **Turning AI on will fail** with `ModuleNotFoundError`.
+- **AI/LLM** (`PAPERLESS_AI_ENABLED`, the LLM index, chat, AI suggestions): works with `PAPERLESS_AI_LLM_BACKEND=ollama`
+  (LLM and embeddings via `PAPERLESS_AI_LLM_EMBEDDING_BACKEND=ollama`); llama-index-core, the Ollama integrations, `ollama`
+  and `sqlite-vec` are kept, and the build imports them with `paperless_ai`. The `openai-like` backends (`openai`,
+  llama-index OpenAI integrations) and the `huggingface` embedding backend (torch, sentence-transformers) are pruned and
+  **fail with `ModuleNotFoundError`** when selected.
 - **Barcodes** (`PAPERLESS_CONSUMER_ENABLE_BARCODES`, ASN barcodes, barcode zones in zone OCR): `zxingcpp` is
   imported inside the reading function only. Off by default, **fails when enabled**.
 - **flower** (`PAPERLESS_ENABLE_FLOWER`) is not started, and its package is gone. **MariaDB** (`PAPERLESS_DBENGINE=mariadb`)
