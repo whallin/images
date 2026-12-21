@@ -5,7 +5,7 @@
 #   2. a scanned PDF (an image of text) dropped in the consume folder is picked up, OCRed with the baked-in
 #      tesseract data (Ghostscript, unpaper, pngquant on the way), indexed, and its thumbnail and archive
 #      version are served: consumer, celery worker, PostgreSQL, Redis and the OCR toolchain end to end
-#   3. tesseract has eng and swe and nothing else; the AI and barcode packages are absent
+#   3. tesseract has eng and swe and nothing else; the pruned packages (torch, openai, barcodes) are absent and the Ollama AI packages import
 #   4. `docker stop` ends the container promptly (SIGTERM reaches the supervisor and its services)
 set -euo pipefail
 
@@ -51,8 +51,10 @@ for l in eng swe osd; do grep -qx "$l" <<< "$langs" || fail "tesseract lacks $l:
 grep -qxE 'deu|fra|ita|spa' <<< "$langs" && fail "unexpected tesseract languages: $langs"
 docker exec "$name" python3 -c '
 import importlib.util as u, sys
-gone = [m for m in ("torch", "llama_index", "openai", "ollama", "zxingcpp", "flower", "MySQLdb") if u.find_spec(m)]
+gone = [m for m in ("torch", "sentence_transformers", "openai", "zxingcpp", "flower", "MySQLdb") if u.find_spec(m)]
 sys.exit("still installed: %s" % gone if gone else 0)' || fail "packages that should be pruned are present"
+docker exec "$name" python3 -c '
+import llama_index.core, llama_index.llms.ollama, llama_index.embeddings.ollama, ollama, sqlite_vec' || fail "the Ollama AI packages do not import"
 
 # A "scan": text rendered to an image and saved as an image-only PDF.
 docker exec "$name" python3 -c '
