@@ -3,7 +3,7 @@ source: https://github.com/ridafkih/keeper.sh
 licence: AGPL-3.0-only
 # renovate: datasource=docker depName=ghcr.io/ridafkih/keeper-services
 version: 2.34.16
-revision: 1
+revision: 2
 compare: ghcr.io/ridafkih/keeper-services:{version}
 compare-port: 3000
 gate: enforce
