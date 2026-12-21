@@ -49,6 +49,20 @@ COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=build /app/apps/web/dist-prerender ./apps/web/dist-prerender
 COPY --from=build /app/apps/server/dist ./apps/server/dist
 COPY --from=build /app/migrations ./migrations
+# Opt-in OIDC_ASSUME_EMAIL_VERIFIED=true (not upstream): trust the generic OAuth provider ("custom") for account
+# linking, since better-auth otherwise links an SSO login to an existing email-matched account only when the
+# provider reports email_verified=true (Cloudflare Access SaaS OIDC omits it). Patches `account.accountLinking`
+# in the server bundle (packages/auth/src/config.ts); fails the build if upstream's code no longer matches.
+# Unset or any other value: behaviour is upstream's.
+RUN <<'TRUST'
+#!/bin/sh
+set -eu
+f=$(grep -l 'accountLinking: { enabled: true },' /out/app/apps/server/dist/*.mjs)
+[ "$(echo "$f" | wc -l)" = 1 ]
+sed -i 's/accountLinking: { enabled: true },/accountLinking: { enabled: true, trustedProviders: process.env.OIDC_ASSUME_EMAIL_VERIFIED === "true" ? ["custom"] : [] },/' "$f"
+[ "$(grep -c 'OIDC_ASSUME_EMAIL_VERIFIED' "$f")" = 1 ]
+TRUST
+
 RUN mkdir /out/data && find /out -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 
 # ---- final ----
