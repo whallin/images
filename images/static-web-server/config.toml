@@ -1,0 +1,29 @@
+# Brand-asset server behind a CDN: files only, read-only root, nothing compressed here (the CDN does it, and WOFF2
+# already is), no listings. TLS, compression, directory listing, basic auth and metrics are not compiled in.
+[general]
+host = "0.0.0.0"
+port = 8080
+root = "/public"
+log-level = "warn"
+# Built-in per-extension rules (one year for .woff2) are replaced by the rule below on every success; errors keep the
+# built-in `no-cache`.
+cache-control-headers = true
+# Answers preflights; the rule below sets the response header to `*` for every request, not only with an Origin.
+cors-allow-origins = "*"
+ignore-hidden-files = true
+disable-symlinks = true
+# GET /health for external probes.
+health = true
+# One worker per core, small blocking pool: the container runs with a low --pids-limit.
+threads-multiplier = 1
+max-blocking-threads = 16
+
+[advanced]
+# Filenames are not hashed, so no `immutable`: a week, then revalidate in the background for a day.
+[[advanced.headers]]
+source = "**/*"
+headers = { Cache-Control = "public, max-age=604800, stale-while-revalidate=86400", Access-Control-Allow-Origin = "*", X-Content-Type-Options = "nosniff" }
+
+[[advanced.headers]]
+source = "**/*.css"
+headers = { Content-Type = "text/css; charset=utf-8" }
