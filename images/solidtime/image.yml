@@ -1,0 +1,18 @@
+description: solidtime (open-source time tracker) repacked to run as non-root without supervisor, cron or build tooling, one image for the web, scheduler and queue roles
+source: https://github.com/solidtime-io/solidtime
+licence: AGPL-3.0-only
+# renovate: datasource=docker depName=solidtime/solidtime
+version: 0.25.0
+revision: 1
+compare: solidtime/solidtime:{version}
+compare-port: 8000
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 8000
+  path: /health-check/up
+  timeout: 120
+  env:
+    APP_KEY: base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+    APP_URL: http://localhost:8000
+    AUTO_DB_MIGRATE: "true"
