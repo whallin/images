@@ -1,0 +1,4 @@
+# filelock 4.1.0 is the newest release for Python 3.10 (the image's Python, from upstream's Ubuntu 22.04); the fix is in 4.2.1,
+# which needs Python 3.11 (4.7.0 fails to import here). SeleniumBase takes FileLock on its own driver directory inside a
+# single-user container, and nothing there is attacker-writable, so the file-overwrite scenario does not apply.
+CVE-2026-112940
