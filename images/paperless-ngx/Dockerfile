@@ -16,6 +16,7 @@ FROM ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a
 FROM upstream AS rootfs
 # Swedish OCR data (tessdata_fast 4.1.0, the same models Debian's tesseract-ocr-* packages ship).
 ADD --checksum=sha256:f7304988d41f833efebcc2d529df54b1903ecebbc3da1faabd19a0fddd4fe586 https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/swe.traineddata /swe.traineddata
+ARG UI_LOCALES="en-US en-GB sv-SE"
 RUN <<'ROOTFS'
 #!/bin/sh
 set -eu
@@ -43,6 +44,15 @@ find "$site" -type f \( -name '*.pyi' -o -name '*.c' -o -name '*.h' -o -name '*.
 rm -rf "$site"/pip "$site"/pip-* /usr/local/lib/python3.14/test /usr/local/lib/python3.14/idlelib \
   /usr/local/lib/python3.14/tkinter /usr/local/lib/python3.14/turtledemo /usr/local/lib/python3.14/ensurepip \
   /usr/local/lib/python3.14/config-3.14-x86_64-linux-gnu /usr/local/lib/python3.14/lib-dynload/_tkinter*
+# The Angular build is one full copy of the frontend per UI language (8 MiB each, 38 of them, twice: the sources and
+# the collected static folder's symlinks to them). Keep the languages in UI_LOCALES; the others are not selectable.
+for d in /usr/src/paperless/src/documents/static/frontend /usr/src/paperless/static/frontend; do
+  for l in "$d"/*/; do
+    l="${l%/}"
+    case " $UI_LOCALES " in *" ${l##*/} "*) ;; *) rm -rf "$l" ;; esac
+  done
+done
+find /usr/src/paperless -name '*.map' -delete
 # Bytecode for the read-only filesystem (upstream compiles at container start). Checked by hash only.
 # Test suites and their fixtures in the application (upstream's `src/` keeps them next to the code).
 find /usr/src/paperless/src -type d -name tests -prune -exec rm -rf {} +
@@ -61,7 +71,7 @@ print("imports ok")'
 
 mkdir -p /out/usr/local/bin /out/usr/share/misc /out/etc /out/usr/src
 cp -a /usr/local/lib /out/usr/local/lib
-rm -rf /out/usr/local/lib/pkgconfig /out/usr/local/lib/python3.14/site-packages/uv*
+rm -rf /out/usr/local/lib/pkgconfig
 cp -a /usr/local/bin/python3.14 /out/usr/local/bin/python3.14
 ln -s python3.14 /out/usr/local/bin/python3
 cp -a /usr/src/paperless /out/usr/src/paperless
