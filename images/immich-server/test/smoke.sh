@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the pieces the repack could have broken without stopping the server from answering a ping:
-# ffmpeg codecs, pg client tools for every shipped major, sharp/libvips formats, exiftool (perl), the
+# ffmpeg codecs, pg client tools for every shipped major, native-core (libvips), exiftool (perl), the
 # non-root user and the absence of a shell. IMAGE_REF is set by scripts/smoke.sh.
 set -euo pipefail
 trap 'echo "smoke check failed at line $LINENO: $BASH_COMMAND" >&2' ERR
@@ -15,7 +15,7 @@ grep -q libsvtav1 <<< "$out" || { echo "no libsvtav1" >&2; exit 1; }
 ff -hwaccels
 grep -q vaapi <<< "$out" || { echo "no vaapi: $out" >&2; exit 1; }
 run ffprobe "$ref" -version > /dev/null
-for v in 14 15 16 17 18; do
+for v in 14 15 16 17 18 19; do
   for b in pg_dump pg_dumpall psql; do
     run "/usr/lib/postgresql/$v/bin/$b" "$ref" --version > /dev/null
   done
@@ -27,17 +27,13 @@ run restic "$ref" version > /dev/null
 if docker run --rm --entrypoint /bin/sh "$ref" -c true &> /dev/null; then echo "image has a shell" >&2; exit 1; fi
 
 docker run --rm --entrypoint node "$ref" -e '
-const sharp = require("/usr/src/app/server/node_modules/sharp");
 const { exiftool } = require("/usr/src/app/server/node_modules/exiftool-vendored");
 (async () => {
-  for (const f of ["jpeg", "webp", "png", "heif", "jxl"]) {
-    if (!sharp.format[f]?.output.buffer) throw new Error("sharp cannot write " + f);
+  const core = await import("/usr/src/app/server/node_modules/@immich/native-core/dist/index.js");
+  for (const f of ["decodeImage", "imageDimensions", "version", "vipsVersion"]) {
+    if (!(f in core)) throw new Error("native-core lacks " + f);
   }
-  const base = sharp({ create: { width: 64, height: 64, channels: 3, background: "#c33" } });
-  const jpeg = await base.clone().jpeg().toBuffer();
-  await sharp(jpeg).resize(16).webp().toBuffer();
-  await sharp(jpeg).heif({ compression: "av1" }).toBuffer();
-  console.log("sharp ok, libvips", sharp.versions.vips, "exiftool", await exiftool.version());
+  console.log("native-core", core.version(), "libvips", core.vipsVersion(), "exiftool", await exiftool.version());
   await exiftool.end();
 })().catch((e) => { console.error(e); process.exit(1); });
 '
