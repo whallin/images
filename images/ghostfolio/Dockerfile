@@ -11,7 +11,7 @@
 # Port 3333, health: GET /api/v1/health (checked from outside).
 ARG BASE=gcr.io/distroless/nodejs22-debian13@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533
 
-FROM ghostfolio/ghostfolio:3.106.0@sha256:0a1563c364c045fc4fc416a29c2e80c098fc6ab38364e7579f563b6aa680945b AS upstream
+FROM ghostfolio/ghostfolio:3.107.0@sha256:fc0a45c54384b939a16eb570e18322e9266fdc398ec3e46d664ccdd6c0d0c54d AS upstream
 
 # ---- prune: the API's runtime closure of node_modules (see prune.mjs) plus the Prisma CLI, and the
 # files a running server never reads ----

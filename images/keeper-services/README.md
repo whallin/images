@@ -45,7 +45,7 @@ processes, which are the same bytes in both images.
 ```yaml
 services:
   keeper:
-    image: ghcr.io/whallin/keeper-services:2.34.15-r1   # was ghcr.io/ridafkih/keeper-services:2
+    image: ghcr.io/whallin/keeper-services:2.34.16-r1   # was ghcr.io/ridafkih/keeper-services:2
     read_only: true
     tmpfs:
       - /tmp:uid=65532,gid=65532     # cron and worker write heartbeat files here
