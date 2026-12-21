@@ -30,8 +30,11 @@ health="$(curl -fsS "$url/api/health")"
 grep -q '"healthy"' <<< "$health" || fail "/api/health is not healthy"
 grep -Eq '"version": ?"6\.' <<< "$health" || fail "/api/health does not report v6"
 
-curl -fsS "$url/" | grep -qi '<html' || fail "web app not served"
-curl -fsS "$url/auth/login" | grep -qi '<html' || fail "SPA fallback not served"
+# Captured first: grep -q closing the pipe early makes curl fail (23) under pipefail on the larger v6 pages.
+page="$(curl -fsS "$url/")"
+grep -qi '<html' <<< "$page" || fail "web app not served"
+page="$(curl -fsS "$url/auth/login")"
+grep -qi '<html' <<< "$page" || fail "SPA fallback not served"
 
 auth() { curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
   -d "$2" "$url/api/auth/$1"; }
