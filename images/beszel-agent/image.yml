@@ -1,0 +1,13 @@
+description: Beszel agent (host, container and disk metrics for the Beszel hub) built from source on distroless static, non-root
+source: https://github.com/henrygd/beszel
+licence: MIT
+# renovate: datasource=github-releases depName=henrygd/beszel extractVersion=^v(?<version>.+)$
+version: 0.21.2
+revision: 1
+compare: henrygd/beszel-agent:{version}
+gate: report
+platforms: [linux/amd64]
+smoke:
+  settle: 10
+  env:
+    KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMz/f4wEkM8VjkPv52t4XU+ubrHhO8jVx8RWAcrLXvcV smoke

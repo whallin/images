@@ -1,0 +1,13 @@
+description: Beszel hub (server monitoring dashboard on PocketBase) built from source on distroless static, non-root
+source: https://github.com/henrygd/beszel
+licence: MIT
+# renovate: datasource=github-releases depName=henrygd/beszel extractVersion=^v(?<version>.+)$
+version: 0.21.2
+revision: 1
+compare: henrygd/beszel:{version}
+gate: report
+platforms: [linux/amd64]
+smoke:
+  port: 8090
+  path: /api/health
+  timeout: 90
