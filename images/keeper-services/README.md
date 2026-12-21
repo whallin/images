@@ -25,6 +25,16 @@ restarts a service one second after it exits, and on SIGTERM/SIGINT stops them a
 `COMMIT_SHA`, which the services refuse to start without, is upstream's baked-in ENV; it is kept in `/commit-sha`
 and exported unless you set it. Left out: arm64, s6 itself and its `S6_*` variables.
 
+## Patch: `OIDC_ASSUME_EMAIL_VERIFIED`
+
+Opt-in, default off. better-auth only links an SSO login to an existing account when the provider reports
+`email_verified=true`, and Keeper maps that only with `OIDC_TRUST_EMAIL_VERIFIED=true` and an `email_verified: true`
+claim. Providers that verify emails themselves but omit the claim (Cloudflare Access SaaS OIDC) fail with
+`unable_to_link_account`. Setting `OIDC_ASSUME_EMAIL_VERIFIED=true` marks every OIDC email as verified (`@local`
+placeholder emails excluded), so both linking from settings and linking at sign-in work. Only enable it when the
+provider restricts who can sign in. The build `sed`-patches `isOidcEmailVerified` in the api bundle and fails if
+upstream's code changes.
+
 Not done: the removed packages are not imported by the shipped bundles (the smoke test starts all four
 services, applies every migration, and fetches the web page), but a code path that only runs on some
 feature (OAuth providers, MCP, billing) is not exercised there. If one of them breaks, tell me which and the
@@ -45,7 +55,7 @@ processes, which are the same bytes in both images.
 ```yaml
 services:
   keeper:
-    image: ghcr.io/whallin/keeper-services:2.34.16-r1   # was ghcr.io/ridafkih/keeper-services:2
+    image: ghcr.io/whallin/keeper-services:2.34.16-r2   # was ghcr.io/ridafkih/keeper-services:2
     read_only: true
     tmpfs:
       - /tmp:uid=65532,gid=65532     # cron and worker write heartbeat files here

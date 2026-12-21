@@ -62,6 +62,22 @@ du -sk /app | sed 's/^/app after (KiB): /'
 du -k -d2 /app/node_modules | sort -rn | head -20
 PRUNE
 
+# Opt-in OIDC_ASSUME_EMAIL_VERIFIED=true (not upstream): treat the OIDC provider's emails as verified even when
+# the userinfo has no email_verified=true (Cloudflare Access SaaS OIDC omits it), which better-auth requires to
+# link an SSO login to an existing account (unable_to_link_account), both from settings and at sign-in. Patches
+# isOidcEmailVerified in the api bundle (packages/auth/src/oidc.ts); `@local` emails stay unverified. Fails the
+# build if upstream's code no longer matches. Unset or any other value: behaviour is upstream's.
+RUN <<'ASSUME'
+#!/bin/sh
+set -eu
+f=$(grep -l 'var isOidcEmailVerified' /app/services/api/dist/*.js)
+[ "$(echo "$f" | wc -l)" = 1 ]
+sed -i \
+  -e 's/^  if (!trustEmailVerified) {$/  if (!trustEmailVerified \&\& process.env.OIDC_ASSUME_EMAIL_VERIFIED !== "true") {/' \
+  -e 's/^  if (profile.email_verified !== true) {$/  if (profile.email_verified !== true \&\& process.env.OIDC_ASSUME_EMAIL_VERIFIED !== "true") {/' "$f"
+[ "$(grep -c 'OIDC_ASSUME_EMAIL_VERIFIED' "$f")" = 2 ]
+ASSUME
+
 # ---- supervisor: static Go binary ----
 FROM --platform=$BUILDPLATFORM ${GO} AS supervisor
 ARG TARGETARCH
