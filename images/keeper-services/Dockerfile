@@ -55,6 +55,13 @@ for t in /fix/*.tgz; do
 done
 mkdir /app/node_modules/path-expression-matcher
 tar -xzf /new/path-expression-matcher.tgz -C /app/node_modules/path-expression-matcher --strip-components=1
+# The services refuse to start without COMMIT_SHA, which upstream bakes in as an ENV (not inherited across
+# stages): keep its value in a file for the supervisor to export.
+printf '%s' "$COMMIT_SHA" > /commit-sha
+du -sk /app | sed 's/^/app after (KiB): /'
+du -k -d2 /app/node_modules | sort -rn | head -20
+PRUNE
+
 # Opt-in OIDC_ASSUME_EMAIL_VERIFIED=true (not upstream): treat the OIDC provider's emails as verified even when
 # the userinfo has no email_verified=true (Cloudflare Access SaaS OIDC omits it), which better-auth requires to
 # link an SSO login to an existing account (unable_to_link_account), both from settings and at sign-in. Patches
@@ -70,12 +77,6 @@ sed -i \
   -e 's/^  if (profile.email_verified !== true) {$/  if (profile.email_verified !== true \&\& process.env.OIDC_ASSUME_EMAIL_VERIFIED !== "true") {/' "$f"
 [ "$(grep -c 'OIDC_ASSUME_EMAIL_VERIFIED' "$f")" = 2 ]
 ASSUME
-# The services refuse to start without COMMIT_SHA, which upstream bakes in as an ENV (not inherited across
-# stages): keep its value in a file for the supervisor to export.
-printf '%s' "$COMMIT_SHA" > /commit-sha
-du -sk /app | sed 's/^/app after (KiB): /'
-du -k -d2 /app/node_modules | sort -rn | head -20
-PRUNE
 
 # ---- supervisor: static Go binary ----
 FROM --platform=$BUILDPLATFORM ${GO} AS supervisor
