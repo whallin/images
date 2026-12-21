@@ -92,7 +92,8 @@ export APACHE_LOCK_DIR=/tmp/apache2/lock APACHE_LOG_DIR=/tmp/apache2/log
 mkdir -p "$APACHE_RUN_DIR" "$APACHE_LOCK_DIR" "$APACHE_LOG_DIR"
 ENVVARS
 . /etc/apache2/envvars
-apache2 -t
+# Apache refuses to run as root; the test only parses the configuration.
+APACHE_RUN_USER=www-data APACHE_RUN_GROUP=www-data apache2 -t
 rm -rf /tmp/apache2
 
 # The app: drop what only builds, tests or documents it. public/docs (the built user guide) stays.

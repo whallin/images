@@ -28,10 +28,14 @@ apt-get update -qq
 apt-get upgrade -y -qq --no-install-recommends
 # Trivy fails on HIGH/CRITICAL findings in upstream's pinned Python packages: move them to current releases
 # within what SeleniumBase and the API require (pip resolves against their constraints).
-python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel urllib3 certifi soupsieve msgpack filelock
+python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel urllib3 certifi msgpack filelock
 # Pillow's fixed release needs Python 3.11, and nothing on the API's path imports it (SeleniumBase and pyscreeze
 # load it only for GUI automation and image drawing, which the API never calls), so it is removed instead.
-python3 -m pip uninstall -y pillow
+python3 -m pip uninstall -y pillow soupsieve
+# filelock's fixed releases declare Python 3.11 but the one SeleniumBase imports is pure Python; the import check below proves it loads.
+python3 -m pip install --no-cache-dir --upgrade --ignore-requires-python filelock
+python3 -c 'import filelock, seleniumbase, bs4; print(filelock.__version__ if hasattr(filelock, "__version__") else "filelock ok")'
+find / -xdev \( -iname 'setuptools-*' -o -iname 'setuptools.egg-info' \) -not -path '/proc/*' | sort
 python3 -m pip check || :
 { dpkg-query -W -f='${Package}\n' curl wget nano unzip '*-dev' || :; } | sort -u | xargs -r dpkg --purge --force-depends || :
 rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
