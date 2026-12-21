@@ -19,6 +19,7 @@ listed below.
 | `HEALTHCHECK` | `curl localhost:8000` | none (check `GET /` or `/accounts/login/` from outside) |
 | OCR data | eng, deu, fra, ita, spa (+ `PAPERLESS_OCR_LANGUAGES` installed with apt at start) | eng, swe and osd, baked in |
 | Python packages | everything in `uv.lock` | without torch, sentence-transformers, transformers, llama-index-*, openai, ollama, sqlite-vec, zxing-cpp, flower, mysqlclient and the packages only they need |
+| web UI languages | 38 full Angular builds (8 MiB each, twice) | `en-US`, `en-GB`, `sv-SE` (`UI_LOCALES` build arg); other languages are not selectable |
 | bytecode | compiled at container start | compiled at build (hash-checked), nothing to write at start |
 
 Binaries kept with their shared-library closure: Ghostscript, Tesseract, qpdf, unpaper, pngquant, jbig2enc, poppler's
@@ -60,9 +61,24 @@ that, together with docker's `stop_grace_period`).
   scratch directory `/tmp/paperless`: mount `/tmp` as tmpfs (owned by 99:100) with `--read-only`.
 - `PAPERLESS_BIND_ADDR` still defaults to `::` as upstream does; set `0.0.0.0` where IPv6 is off.
 
+Tika (`PAPERLESS_TIKA_*`) and Gotenberg are plain HTTP clients (`gotenberg-client`, `tika-client`), unchanged from
+upstream: Gotenberg 8.x works as with upstream's image. The image contains an empty `/checked` marker, left by a build
+stage that imports the Python environment on the distroless base.
+
 Not done: arm64; the Trivy scan sees the distroless packages and the Python environment, but not the Debian shared
 libraries copied from upstream (they carry no dpkg metadata): `rebuild.yml` and Renovate pick up new upstream
 digests, which carry their updates.
+
+## Measured (CI, amd64)
+
+| | image | size (MiB) | ready (s) | idle memory (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| ours | `paperless-ngx:3.6.2-r1` | 977.2 | 15.60 | 471.0 |
+| upstream | `ghcr.io/paperless-ngx/paperless-ngx:3.6.2` | 2446.6 | 29.94 | 577.5 |
+
+Gate `enforce`: better on size, time to ready and idle memory. The smoke test (read-only root, `--cap-drop ALL`, 99:100,
+PostgreSQL + Valkey) starts the image, consumes a scanned PDF through the consumer and celery worker with
+`eng+swe` OCR, and fetches its thumbnail and archive PDF.
 
 ## Running it
 
