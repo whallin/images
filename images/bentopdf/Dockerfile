@@ -18,7 +18,7 @@ ARG SRC_SHA256
 ADD --checksum=sha256:${SRC_SHA256} https://github.com/alam00000/bentopdf/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 WORKDIR /app
 RUN tar xzf /src.tgz --strip-components=1
-ENV HUSKY=0 SIMPLE_MODE=true DISABLE_GITHUB_STARS=false COMPRESSION_MODE=o \
+ENV HUSKY=0 SIMPLE_MODE=true DISABLE_GITHUB_STARS=true COMPRESSION_MODE=o \
     SITE_URL=https://www.bentopdf.com ALLOW_INDEXING=false BASE_URL= \
     NODE_OPTIONS=--max-old-space-size=3072
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
