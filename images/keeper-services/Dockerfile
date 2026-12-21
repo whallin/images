@@ -12,7 +12,7 @@
 ARG GO=golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
 ARG BASE=gcr.io/distroless/cc-debian13@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a
 
-FROM ghcr.io/ridafkih/keeper-services:2.34.15@sha256:ce8a1fe53ecc0087c4f0cf94343c0d75cebaf7f640ffb7e072f9f5a060a4fa2c AS upstream
+FROM ghcr.io/ridafkih/keeper-services:2.34.16@sha256:d7d9125b2fdc3087dca271e89d08a97a24380dc67fc0d2c6a7ccc359eef04a67 AS upstream
 
 # ---- prune: build and dev tooling that ended up in upstream's node_modules, then patch-level bumps of
 # leaf packages Trivy flags (checksummed registry tarballs; same major, no new dependencies) ----

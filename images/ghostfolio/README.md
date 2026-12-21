@@ -44,7 +44,7 @@ time to ready; idle memory is the same within run-to-run noise (the heap is the 
 ```yaml
 services:
   ghostfolio:
-    image: ghcr.io/whallin/ghostfolio:3.106.0-r1   # was ghostfolio/ghostfolio:3
+    image: ghcr.io/whallin/ghostfolio:3.107.0-r1   # was ghostfolio/ghostfolio:3
     read_only: true
     tmpfs:
       - /tmp:uid=65532,gid=65532

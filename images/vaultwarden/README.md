@@ -1,6 +1,6 @@
 # vaultwarden
 
-[Vaultwarden](https://github.com/dani-garcia/vaultwarden) 1.37.5 (AGPL-3.0-only), built from source with web vault `v2026.10.1`. No source patches; differences are in the build and runtime only. Compared against `vaultwarden/server:1.37.5-alpine`.
+[Vaultwarden](https://github.com/dani-garcia/vaultwarden) 1.38.0 (AGPL-3.0-only), built from source with web vault `v2026.11.5`. No source patches; differences are in the build and runtime only. Compared against `vaultwarden/server:1.38.0-alpine`.
 
 ## Differences from upstream
 
@@ -24,7 +24,7 @@ MySQL/PostgreSQL support, the `s6`/`start.sh`-style wrappers and `curl` used by 
 ```yaml
 services:
   vaultwarden:
-    image: ghcr.io/whallin/vaultwarden:1.37.5-r1
+    image: ghcr.io/whallin/vaultwarden:1.38.0-r1
     user: "1000:1000"
     read_only: true
     cap_drop: [ALL]
