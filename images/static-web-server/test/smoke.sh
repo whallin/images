@@ -2,7 +2,7 @@
 # static-web-server smoke test (IMAGE_REF), under the hardened runtime (--read-only, --cap-drop ALL, UID 65532),
 # serving a read-only /public:
 #   1. assets are 200 with the right Content-Type, the week-long Cache-Control, CORS * and nosniff, uncompressed
-#   2. a missing file, a directory, a dotfile and a symlink are 404, with `no-cache` and without a listing
+#   2. a missing file, a directory, a dotfile and a missing path are 404, a symlink 403, with `no-cache` and without a listing
 #   3. POST is 405
 set -euo pipefail
 
@@ -39,9 +39,10 @@ check /brand/a.svg 200 '^content-type: image/svg\+xml$' "$cache" "$cors" "$nosni
 check /fonts/f.woff2 200 '^content-type: font/woff2$' "$cache" "$cors" "$nosniff"
 check /brand/p.png 200 '^content-type: image/png$' "$cache" "$cors" "$nosniff"
 check /brand/s.css 200 '^content-type: text/css; charset=utf-8$' "$cache" "$cors" "$nosniff"
-for p in /brand/missing.svg /brand/ /.hidden /link.svg /; do
+for p in /brand/missing.svg /brand/ /.hidden /; do
   check "$p" 404 '^cache-control: no-cache$' "$nosniff"
 done
+check /link.svg 403 "^cache-control: no-cache$"
 [[ "$(curl -s "http://$hp/brand/")" != *a.svg* ]] || fail "directory listing served"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://$hp/brand/a.svg")" == 405 ]] || fail "POST not 405"
 echo "static-web-server smoke ok"
