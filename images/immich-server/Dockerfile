@@ -1,4 +1,4 @@
-FROM ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440 AS upstream
+FROM ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0 AS upstream
 
 # The upstream image is the only stage that has a shell, so it is also where the pruning runs. The result is
 # flattened into one layer: deletions in a later layer would not shrink the image.

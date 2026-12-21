@@ -1,6 +1,6 @@
 # immich-machine-learning
 
-[Immich](https://github.com/immich-app/immich) machine learning 3.4.3 (AGPL-3.0), CPU only (onnxruntime), built from upstream's `machine-learning/uv.lock` onto `gcr.io/distroless/python3-debian13` (Python 3.13) and published as `ghcr.io/whallin/immich-machine-learning`.
+[Immich](https://github.com/immich-app/immich) machine learning 4.0.0 (AGPL-3.0), CPU only (onnxruntime), built from upstream's `machine-learning/uv.lock` onto `gcr.io/distroless/python3-debian13` (Python 3.13) and published as `ghcr.io/whallin/immich-machine-learning`.
 
 ## Differences from upstream
 
@@ -31,7 +31,7 @@ Gate: `enforce`, better on all three. The size win is modest: the onnxruntime, n
 ```yaml
 services:
   immich-machine-learning:
-    image: ghcr.io/whallin/immich-machine-learning:3.4.3-r1
+    image: ghcr.io/whallin/immich-machine-learning:4.0.0-r1
     user: "1000:1000"
     read_only: true
     cap_drop: [ALL]

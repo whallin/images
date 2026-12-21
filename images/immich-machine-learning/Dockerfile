@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,t
     rm -f /etc/apt/apt.conf.d/docker-clean && apt-get update -q \
  && apt-get install -qy --no-install-recommends git ca-certificates libgomp1 libmimalloc3
 
-ARG SRC_SHA256=b66905f9aefe943634694fb9248a655333e7f5c9319c7ccd888f11cf37ed03a4
+ARG SRC_SHA256=9e29ebacfdbe1dcbc553d97128c4775ae90a62f5bc30c1803a996829443575b1
 ADD --checksum=sha256:${SRC_SHA256} https://github.com/immich-app/immich/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=2 "immich-${VERSION}/machine-learning" \

@@ -1,6 +1,6 @@
 # immich-server
 
-[Immich](https://github.com/immich-app/immich) server 3.4.3 (AGPL-3.0-only): API, workers and web UI, repacked from `ghcr.io/immich-app/immich-server:v3.4.3` (pinned by digest) and published as `ghcr.io/whallin/immich-server`. Pair it with `immich-machine-learning` and `immich-postgres` from this repo.
+[Immich](https://github.com/immich-app/immich) server 4.0.0 (AGPL-3.0-only): API, workers and web UI, repacked from `ghcr.io/immich-app/immich-server:v4.0.0` (pinned by digest) and published as `ghcr.io/whallin/immich-server`. Pair it with `immich-machine-learning` and `immich-postgres` from this repo.
 
 ## Differences from upstream
 
@@ -15,7 +15,7 @@
 ```yaml
 services:
   immich-server:
-    image: ghcr.io/whallin/immich-server:3.4.3-r1
+    image: ghcr.io/whallin/immich-server:4.0.0-r1
     user: "1000:1000"
     volumes:
       - /path/to/upload:/data     # must be writable by 1000
