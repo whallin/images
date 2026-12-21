@@ -107,6 +107,7 @@ while read -r lib; do
 done < /nf.txt
 grep -o '=> /[^ ]*' /ldd.txt | cut -c4- | sed 's,^/lib/,/usr/lib/,' | sort -u \
   | grep -vE '^/usr/local/|/(ld-linux-x86-64|libc|libm|libdl|libpthread|librt|libutil|libresolv|libanl|libnss_[a-z]+)\.so' > /libs.txt
+echo /usr/lib/x86_64-linux-gnu/libmagic.so.1 >> /libs.txt
 tar -chf - -T /libs.txt 2> /dev/null | tar -xf - -C /out
 echo "$(wc -l < /libs.txt) shared libraries"
 find /out -xtype l | sed 's/^/broken symlink: /'
@@ -117,6 +118,7 @@ printf 'root:x:0:\nusers:x:100:\n' > /out/etc/group
 mkdir -p /vol/data /vol/media /vol/consume /vol/export
 du -sk /out | sed 's/^/rootfs (KiB): /'
 du -k -d3 /out | sort -rn | head -25
+du -k -d2 /out/usr/src/paperless /out/usr/local/lib/python3.14/site-packages | sort -rn | head -40
 ROOTFS
 
 # ---- supervisor: static Go binary ----
