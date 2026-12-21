@@ -35,7 +35,7 @@ uv pip uninstall --system \
   openai prometheus-client safetensors sentence-transformers shellingham sympy tokenizers torch tornado \
   transformers typer zxing-cpp 2>&1
 uv pip check --system
-(cd /usr/src/paperless/src && PAPERLESS_SECRET_KEY=build-time-only-0123456789abcdef0123456789 python3 -B -c \
+(cd /usr/src/paperless/src && DJANGO_SETTINGS_MODULE=paperless.settings PAPERLESS_SECRET_KEY=build-time-only-0123456789abcdef0123456789 python3 -B -c \
   'import django; django.setup(); import llama_index.core, llama_index.llms.ollama, llama_index.embeddings.ollama, ollama, sqlite_vec, paperless_ai.client, paperless_ai.embedding, paperless_ai.indexing, paperless_ai.chat, paperless_ai.vector_store')
 
 # Build/test leftovers inside the kept packages and the interpreter.
