@@ -1,0 +1,8 @@
+description: OpenCloud (file sync and share platform), upstream release binary on distroless static
+source: https://github.com/opencloud-eu/opencloud
+licence: Apache-2.0
+# renovate: datasource=github-releases depName=opencloud-eu/opencloud
+version: 9.3.0
+revision: 1
+gate: report
+platforms: [linux/amd64]
