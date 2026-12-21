@@ -32,8 +32,6 @@ python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel urllib3 cer
 # Pillow's fixed release needs Python 3.11, and nothing on the API's path imports it (SeleniumBase and pyscreeze
 # load it only for GUI automation and image drawing, which the API never calls), so it is removed instead.
 python3 -m pip uninstall -y pillow soupsieve
-# filelock's fixed releases declare Python 3.11 but the one SeleniumBase imports is pure Python; the import check below proves it loads.
-python3 -m pip install --no-cache-dir --upgrade --ignore-requires-python filelock
 python3 -c 'import filelock, seleniumbase, bs4; print(filelock.__version__ if hasattr(filelock, "__version__") else "filelock ok")'
 find / -xdev \( -iname 'setuptools-*' -o -iname 'setuptools.egg-info' \) -not -path '/proc/*' | sort
 python3 -m pip check || :
