@@ -46,6 +46,11 @@ rm -rf "$site"/pip "$site"/pip-* /usr/local/lib/python3.14/test /usr/local/lib/p
   /usr/local/lib/python3.14/config-3.14-x86_64-linux-gnu /usr/local/lib/python3.14/lib-dynload/_tkinter*
 # The Angular build is one full copy of the frontend per UI language (8 MiB each, 38 of them, twice: the sources and
 # the collected static folder's symlinks to them). Keep the languages in UI_LOCALES; the others are not selectable.
+# upstream's deduplicate.py turned identical files of the collected static folder into symlinks (often to another
+# language's copy): make them real files first, or pruning a language breaks the links of the ones kept.
+cp -RL /usr/src/paperless/static /usr/src/paperless/static.real
+rm -rf /usr/src/paperless/static
+mv /usr/src/paperless/static.real /usr/src/paperless/static
 for d in /usr/src/paperless/src/documents/static/frontend /usr/src/paperless/static/frontend; do
   for l in "$d"/*/; do
     l="${l%/}"
