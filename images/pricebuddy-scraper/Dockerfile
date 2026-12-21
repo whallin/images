@@ -33,10 +33,11 @@ python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel urllib3 cer
 # load it only for GUI automation and image drawing, which the API never calls), so it is removed instead.
 python3 -m pip uninstall -y pillow soupsieve
 python3 -c 'import filelock, seleniumbase, bs4; print(filelock.__version__ if hasattr(filelock, "__version__") else "filelock ok")'
-# A vendored setuptools 70.3.0 (metadata only or a bundled copy, not the one pip manages) that Trivy flags: list it, then drop its metadata.
-grep -rlE --include=METADATA --include=PKG-INFO '^Version: 70\.3\.0$' /usr /opt /root /SeleniumBase /home 2> /dev/null | xargs -r grep -lE '^Name: setuptools$' | tee /tmp/vendored.txt || :
-xargs -r -n1 dirname < /tmp/vendored.txt | xargs -r rm -rf
 python3 -m pip check || :
+# pip goes last: Trivy reads the SBOM in its vendored libraries (pip/_vendor/bom.cdx.json lists setuptools 70.3.0, vendored
+# for pkg_resources) and nothing installs packages at run time (SeleniumBase only pip-installs pyautogui for GUI helpers the API never uses).
+python3 -m pip uninstall -y pip
+test ! -e /usr/local/lib/python3.10/dist-packages/pip
 { dpkg-query -W -f='${Package}\n' curl wget nano unzip '*-dev' || :; } | sort -u | xargs -r dpkg --purge --force-depends || :
 rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
   /var/lib/apt/lists /var/cache/apt /var/cache/debconf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \

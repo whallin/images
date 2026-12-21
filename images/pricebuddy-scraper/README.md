@@ -17,8 +17,8 @@ scraping behaves the same. Upstream publishes no licence file; `licence` is `NOA
 - `apt-get upgrade` runs first with `google-chrome-stable` held, so Chrome and chromedriver stay the pair upstream built. Builds are not
   bit-for-bit reproducible. A base-image rebuild picks up Ubuntu fixes; a new Chrome comes with a new upstream release.
 - Python packages Trivy flags are upgraded with pip to current releases (urllib3 2.8 although SeleniumBase pins `<2.6`; `pip check` reports that,
-  the smoke test exercises Selenium end to end). **Pillow is removed**: its fixed release needs Python 3.11 and only SeleniumBase's
-  GUI-automation helpers import it, which the API never calls.
+  the smoke test exercises Selenium end to end). **Pillow, soupsieve and pip are removed** (pip's vendored libraries carry an SBOM that lists a setuptools 70.3.0 Trivy flags; nothing installs packages at run time): its fixed release needs Python 3.11 and only SeleniumBase's
+  GUI-automation helpers import it, which the API never calls. soupsieve (only used by BeautifulSoup's CSS `select`, which the API does not call) likewise has its fix only for Python 3.11. filelock stays at 4.1.0, the newest for 3.10; its one finding, CVE-2026-112940, is in `.trivyignore` with the reason.
 - Flattened onto `scratch` so the deletions shrink the image; ENV, entrypoint, command, workdir and port are upstream's.
 - **Kept on purpose:** the shell and `tini` (the entrypoint), `--no-sandbox` (SeleniumBase passes it on Linux, so Chrome needs no
   user namespace or `SYS_ADMIN`), all fonts. Not done: arm64 (upstream uses Chromium there), a distroless base (Chrome and bash).
