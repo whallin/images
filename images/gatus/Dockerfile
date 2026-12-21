@@ -7,13 +7,25 @@
 FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
 ARG VERSION
 ARG TARGETARCH
+# go-jose v4.1.4, klauspost/compress v1.18.6, x/image v0.40.0 and x/net v0.58.0 (upstream's pins) have HIGH CVEs
+# fixed in the versions below. Bumped here; drop each once upstream's go.mod is past it.
+# renovate: datasource=go depName=github.com/go-jose/go-jose/v4
+ARG JOSE_VERSION=v4.1.9
+# renovate: datasource=go depName=github.com/klauspost/compress
+ARG COMPRESS_VERSION=v1.21.0
+# renovate: datasource=go depName=golang.org/x/image
+ARG XIMAGE_VERSION=v0.49.0
+# renovate: datasource=go depName=golang.org/x/net
+ARG XNET_VERSION=v0.65.0
 ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
 ADD --checksum=sha256:31f14f397188e3d1ffcc8917f0d249572ae5fffb99fe7121d122a90adfb65931 https://github.com/TwiN/gatus/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=1
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go get github.com/go-jose/go-jose/v4@${JOSE_VERSION} github.com/klauspost/compress@${COMPRESS_VERSION} \
+      golang.org/x/image@${XIMAGE_VERSION} golang.org/x/net@${XNET_VERSION} && go mod tidy && go mod download
 RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
-    go build -mod=readonly -trimpath -buildvcs=false -ldflags "-w -buildid=" -o /out/gatus . \
+    go build -trimpath -buildvcs=false -ldflags "-w -buildid=" -o /out/gatus . \
  && install -d -m 0750 /out/config
 
 FROM gcr.io/distroless/static-debian13@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
