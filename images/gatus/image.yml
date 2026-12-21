@@ -1,0 +1,13 @@
+description: Gatus (service health dashboard and status page) built from source on distroless static, non-root
+source: https://github.com/TwiN/gatus
+licence: Apache-2.0
+# renovate: datasource=github-releases depName=TwiN/gatus extractVersion=^v(?<version>.+)$
+version: 5.38.0
+revision: 1
+compare: twinproduction/gatus:v{version}
+gate: report
+platforms: [linux/amd64]
+smoke:
+  port: 8080
+  path: /health
+  timeout: 90

@@ -1,0 +1,9 @@
+# Placeholder so the image starts out of the box; mount your own over /config/config.yaml.
+storage:
+  type: memory
+endpoints:
+  - name: gatus
+    url: http://localhost:8080/health
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
