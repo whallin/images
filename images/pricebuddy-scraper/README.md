@@ -12,10 +12,13 @@ scraping behaves the same. Upstream publishes no licence file; `licence` is `NOA
 
 - Runs as uid/gid 10001 (upstream: root). The user owns `/SeleniumBase` (SeleniumBase's logs and downloads, the API cache and
   screenshots) and SeleniumBase's driver directory (uc mode copies and patches the driver there). `HOME=/home/scraper`.
-- Removed: `curl`, `wget`, `sudo`, `nano`, `unzip` and the `-dev` packages (through dpkg), docs, man pages, locale translations
+- Removed: `curl`, `wget`, `nano`, `unzip` and the `-dev` packages (through dpkg), docs, man pages, locale translations
   (the generated `en_US` locale stays), apt and its lists, Chrome's UI translations except en-US, and every setuid bit.
 - `apt-get upgrade` runs first with `google-chrome-stable` held, so Chrome and chromedriver stay the pair upstream built. Builds are not
   bit-for-bit reproducible. A base-image rebuild picks up Ubuntu fixes; a new Chrome comes with a new upstream release.
+- Python packages Trivy flags are upgraded with pip to current releases (urllib3 2.8 although SeleniumBase pins `<2.6`; `pip check` reports that,
+  the smoke test exercises Selenium end to end). **Pillow is removed**: its fixed release needs Python 3.11 and only SeleniumBase's
+  GUI-automation helpers import it, which the API never calls.
 - Flattened onto `scratch` so the deletions shrink the image; ENV, entrypoint, command, workdir and port are upstream's.
 - **Kept on purpose:** the shell and `tini` (the entrypoint), `--no-sandbox` (SeleniumBase passes it on Linux, so Chrome needs no
   user namespace or `SYS_ADMIN`), all fonts. Not done: arm64 (upstream uses Chromium there), a distroless base (Chrome and bash).

@@ -91,7 +91,8 @@ export APACHE_RUN_DIR=/tmp/apache2 APACHE_PID_FILE=/tmp/apache2/apache2.pid
 export APACHE_LOCK_DIR=/tmp/apache2/lock APACHE_LOG_DIR=/tmp/apache2/log
 mkdir -p "$APACHE_RUN_DIR" "$APACHE_LOCK_DIR" "$APACHE_LOG_DIR"
 ENVVARS
-apache2ctl -t
+. /etc/apache2/envvars
+apache2 -t
 rm -rf /tmp/apache2
 
 # The app: drop what only builds, tests or documents it. public/docs (the built user guide) stays.
