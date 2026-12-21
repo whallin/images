@@ -1,0 +1,32 @@
+Keep error responses uncacheable when a custom Cache-Control rule matches.
+
+An [[advanced.headers]] source matches the request path whether or not the file
+exists, and its headers replace the built-in `no-cache` of a 404. A CDN would then
+cache the 404 for the rule's max-age and keep serving it after the file is added.
+Cache-Control from custom rules now applies to 2xx and 304 responses only.
+Drop this once upstream does the same.
+
+diff --git a/src/custom_headers.rs b/src/custom_headers.rs
+index 9baa0ec..837f225 100644
+--- a/src/custom_headers.rs
++++ b/src/custom_headers.rs
+@@ -93,6 +93,9 @@ fn append_headers(
+     entries: &[Headers],
+     resp: &mut Response<Body>,
+ ) {
++    // A source matches the request path whether or not the file exists, so a custom
++    // `Cache-Control` must not replace the `no-cache` of an error response.
++    let cacheable = resp.status().is_success() || resp.status() == StatusCode::NOT_MODIFIED;
+     let rule_path = rule_path(uri_path);
+     // What was matched before: `index_path`, or else the request path as sent
+     let sent_path = Some(index_path.unwrap_or(uri_path));
+@@ -104,6 +107,9 @@ fn append_headers(
+             .any(|path| entry.source.is_match(path))
+         {
+             for (name, value) in &entry.headers {
++                if !cacheable && *name == hyper::header::CACHE_CONTROL {
++                    continue;
++                }
+                 resp.headers_mut().insert(name, value.to_owned());
+             }
+         }
