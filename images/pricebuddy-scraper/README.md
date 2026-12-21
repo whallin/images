@@ -28,7 +28,12 @@ scraping behaves the same. Upstream publishes no licence file; `licence` is `NOA
 
 From CI (amd64, gate enforce).
 
-RESULTS
+| | Image | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| ours | `pricebuddy-scraper:1.0.1-r1` | 1188.6 | 0.65 | 46.5 |
+| upstream | `jez500/seleniumbase-scrapper:v1.0.1` | 1400.2 | 0.50 | 46.6 |
+
+Better on size and idle memory (equal within noise); ready time is within noise of upstream.
 
 The custom smoke test runs the image as deployed (uid 10001, `--cap-drop ALL`, `no-new-privileges`, `API_TOKEN` set): `/health` is
 open, `/api/article` returns 401 without the token, and with it a `data:` page is loaded in headless Chrome and its HTML is returned.

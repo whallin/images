@@ -95,7 +95,14 @@ services:
 
 From CI (amd64, gate enforce).
 
-RESULTS
+| | Image | Size (MiB) | Ready (s) | Idle memory (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| ours | `pricebuddy:1.1.7-r1` | 344.1 | 4.75 | 178.1 |
+| upstream | `jez500/pricebuddy:v1.1.7` | 838.0 | 6.61 | 138.2 |
+
+Better on size and time to ready. Idle memory is about 40 MiB higher than upstream; not investigated (candidates: the Go supervisor, one more PHP
+process for `schedule:work` instead of a per-minute cron, phpredis). The custom smoke test (hardened run, Valkey drivers, a job through the redis
+queue, notification prerequisites, missing `APP_KEY`, SIGTERM) passed.
 
 Not verified: the SMTP and Pushover paths end to end (the smoke test checks the mailer and channel classes, the TLS roots and
 the curl/openssl extensions, not a delivery), scraping through `pricebuddy-scraper`, Unraid's `99:100` ownership of a bind-mounted
