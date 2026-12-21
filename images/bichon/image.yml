@@ -1,0 +1,13 @@
+description: Bichon (IMAP email archiver with full-text search, Community edition) built from source as static musl binaries on distroless static, non-root
+source: https://github.com/rustmailer/bichon
+licence: AGPL-3.0-only
+# renovate: datasource=github-releases depName=rustmailer/bichon
+version: 2.4.10
+revision: 1
+compare: rustmailer/bichon:{version}
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 15630
+  path: /healthz
+  timeout: 90
