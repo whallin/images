@@ -119,6 +119,8 @@ mkdir -p /vol/data /vol/media /vol/consume /vol/export
 du -sk /out | sed 's/^/rootfs (KiB): /'
 du -k -d3 /out | sort -rn | head -25
 du -k -d2 /out/usr/src/paperless /out/usr/local/lib/python3.14/site-packages | sort -rn | head -40
+du -k -d3 /out/usr/src/paperless/src/documents /out/usr/src/paperless/static | sort -rn | head -25
+echo "symlinks in static: $(find /out/usr/src/paperless/static -type l | wc -l); hardlinked files: $(find /out/usr/src/paperless -type f -links +1 | wc -l); maps: $(find /out/usr/src/paperless -name '*.map' | wc -l)"
 ROOTFS
 
 # ---- supervisor: static Go binary ----
@@ -131,8 +133,15 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     go vet ./... \
  && go build -trimpath -buildvcs=false -ldflags '-w -buildid=' -o /out/paperless-supervisor .
 
+# ---- check: the python environment must load on the distroless base (exec form, no shell) ----
+FROM ${BASE} AS check
+COPY --from=rootfs /out/ /
+ENV LD_LIBRARY_PATH=/usr/local/lib PYTHONDONTWRITEBYTECODE=1
+RUN ["/usr/local/bin/python3", "-c", "import uvloop, magic, psycopg, ocrmypdf, pikepdf, sklearn.neural_network, lxml.etree, hiredis, PIL, tantivy, granian; open('/checked', 'w').close()"]
+
 # ---- final ----
 FROM ${BASE}
+COPY --from=check /checked /checked
 COPY --from=rootfs /out/ /
 COPY --from=rootfs --chown=99:100 /vol/ /usr/src/paperless/
 COPY --from=supervisor /out/paperless-supervisor /usr/local/bin/paperless-supervisor
