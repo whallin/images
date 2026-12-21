@@ -13,9 +13,11 @@ Upstream: `ghcr.io/vert-sh/vert:latest` (`nginx:stable-alpine`, listens on port 
   security headers. Added: `Cache-Control: public, max-age=31536000, immutable` for `/_app/immutable/*` (hashed names), `no-cache`
   plus an ETag for everything else, and `405` for non-GET/HEAD. Like upstream's nginx it does not compress responses.
 - Build: `bun install --frozen-lockfile` (upstream runs a non-frozen `bun install`), then `bun run build`, with the `PUB_*` build
-  arguments set to upstream's `docker.yml` values (`PUB_VERTD_URL=https://vertd.vert.sh`, donation URL and Stripe key, Plausible off).
+  arguments set to upstream's `docker.yml` values (donation URL and Stripe key, Plausible off), except `PUB_VERTD_URL`.
   `*.map` source maps are deleted. `SOURCE_COMMIT` is set so the footer shows the commit hash without `.git`.
-- `PUB_*` values are compiled into the JavaScript; they cannot be changed at run time. To bake in your own vertd, set
+- `PUB_VERTD_URL` is set to `https://vertd.newgent.digital` in `build-args` (upstream's default is the public `https://vertd.vert.sh`),
+  so this image sends video conversions to that server instead of a third party.
+- `PUB_*` values are compiled into the JavaScript; they cannot be changed at run time. To bake in a different vertd, change
   `build-args.PUB_VERTD_URL` (and rebuild). Without rebuilding, a custom vertd URL (and headers) can be added under Settings in the UI.
 - Left out: nginx, Alpine, curl, `HEALTHCHECK` (check `GET /` externally), arm64.
 - Port is 8080 (non-root, UID 65532) instead of 80. Docker usually allows unprivileged binds to 80 as well; set `PORT=80` if you want that.
@@ -38,7 +40,7 @@ Cross-origin isolation headers are not set, because upstream's nginx does not se
 ```yaml
 services:
   vert:
-    image: ghcr.io/whallin/vert:2026.11.26-r1
+    image: ghcr.io/whallin/vert:2026.11.26-r2
     ports:
       - "3000:8080"          # upstream's image: container port 80
     read_only: true
