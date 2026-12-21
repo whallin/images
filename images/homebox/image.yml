@@ -1,0 +1,16 @@
+description: Homebox (home inventory with warranties and labels, sysadminsmedia fork) built from the tagged release on distroless static, CGO off
+source: https://github.com/sysadminsmedia/homebox
+licence: AGPL-3.0-only
+# renovate: datasource=github-releases depName=sysadminsmedia/homebox extractVersion=^v(?<version>.+)$
+version: 0.27.1
+revision: 1
+compare: ghcr.io/sysadminsmedia/homebox:{version}
+compare-port: 7745
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 7745
+  path: /api/v1/status
+  timeout: 90
+  env:
+    HBOX_AUTH_API_KEY_PEPPER: smoke-test-api-key-pepper-0123456789abcdef
