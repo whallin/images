@@ -11,6 +11,8 @@ ARG VERSION
 ARG SRC_SHA256=ded39e4a1cab3b1c3b32f710f6c4999d3f2bbe0d58fba2f03adeeeb00c5d6826
 # renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=10.18.3
+# Short commit the ${VERSION} tag points at: crates/server/build.rs runs `git rev-parse` (the tarball has no .git).
+ARG BICHON_COMMIT=bd61556
 
 # ---- web: the UI bundle the server embeds ----
 FROM --platform=$BUILDPLATFORM ${NODE} AS web
@@ -29,9 +31,12 @@ RUN --mount=type=cache,target=/pnpm-store pnpm install --frozen-lockfile \
 
 # ---- build: server, CLI and admin ----
 FROM ${RUST} AS build
+ARG BICHON_COMMIT
 ENV CARGO_HOME=/cargo RUSTFLAGS="-C force-frame-pointers=yes" CARGO_PROFILE_RELEASE_STRIP=debuginfo \
     OPENSSL_STATIC=1 OPENSSL_NO_VENDOR=1
 RUN apk add --no-cache musl-dev make cmake perl openssl-dev openssl-libs-static pkgconf
+# build.rs also looks for pnpm; without it, it keeps the web/dist built above.
+RUN printf '#!/bin/sh\necho %s\n' "$BICHON_COMMIT" > /usr/local/bin/git && chmod +x /usr/local/bin/git
 COPY --from=web /src /src
 WORKDIR /src
 RUN --mount=type=cache,target=/cargo/registry --mount=type=cache,target=/cargo/git \
