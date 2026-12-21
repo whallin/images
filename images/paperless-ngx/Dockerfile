@@ -23,20 +23,20 @@ set -eu
 site=/usr/local/lib/python3.14/site-packages
 du -sk /usr/local /usr/src/paperless | sed 's/^/before (KiB): /'
 
-# Not used with AI/LLM features off (every import of them is lazy and gated by the AI settings), barcodes
-# (zxing-cpp is imported only when a barcode feature is on), flower, the MariaDB client and the
-# transitive dependencies only they pull in (computed from uv.lock: what remains is the closure of
-# the kept dependencies). `uv pip check` below fails the build if a kept package misses one.
+# Not used: the torch stack (sentence-transformers, transformers, tokenizers, safetensors, huggingface-hub; only the
+# "huggingface" embedding backend loads it), the OpenAI SDK and llama-index's OpenAI integrations (only the
+# "openai-like" backend), barcodes (zxing-cpp is imported only when a barcode feature is on), flower, the MariaDB
+# client and the transitive dependencies only they pull in. llama-index-core, the Ollama LLM and embedding
+# integrations, ollama and sqlite-vec stay: AI suggestions, chat and the LLM index work against an Ollama server.
+# `uv pip check` below fails the build if a kept package misses one, and the import check covers the lazy imports.
 uv pip uninstall --system \
-  aiohappyeyeballs aiohttp aiosignal aiosqlite banks deepmerge dataclasses-json deprecated dirtyjson distro \
-  filetype flower frozenlist fsspec greenlet griffe hf-xet huggingface-hub jiter llama-index-core \
-  llama-index-embeddings-huggingface llama-index-embeddings-ollama llama-index-embeddings-openai \
-  llama-index-embeddings-openai-like llama-index-instrumentation llama-index-llms-ollama llama-index-llms-openai \
-  llama-index-llms-openai-like llama-index-workflows marshmallow mpmath multidict mysqlclient nest-asyncio \
-  networkx nltk ollama openai platformdirs prometheus-client propcache safetensors sentence-transformers \
-  shellingham sniffio sqlalchemy sqlite-vec sympy tenacity tiktoken tinytag tokenizers torch tornado tqdm \
-  transformers typer typing-inspect wrapt yarl zxing-cpp 2>&1
+  flower hf-xet huggingface-hub llama-index-embeddings-huggingface llama-index-embeddings-openai \
+  llama-index-embeddings-openai-like llama-index-llms-openai llama-index-llms-openai-like mpmath mysqlclient \
+  openai prometheus-client safetensors sentence-transformers shellingham sympy tokenizers torch tornado \
+  transformers typer zxing-cpp 2>&1
 uv pip check --system
+(cd /usr/src/paperless/src && DJANGO_SETTINGS_MODULE=paperless.settings PAPERLESS_SECRET_KEY=build-time-only-0123456789abcdef0123456789 python3 -B -c \
+  'import django; django.setup(); import llama_index.core, llama_index.llms.ollama, llama_index.embeddings.ollama, ollama, sqlite_vec, paperless_ai.client, paperless_ai.embedding, paperless_ai.indexing, paperless_ai.chat, paperless_ai.vector_store')
 
 # Build/test leftovers inside the kept packages and the interpreter.
 find "$site" -type d \( -name tests -o -name __pycache__ \) -prune -exec rm -rf {} +
