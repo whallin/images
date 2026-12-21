@@ -23,6 +23,7 @@ v6 is a major release: the first v6 start migrates the database (`20261001042749
 - No dependency overrides: v6.1.3's lockfile already pins fixed versions (better-auth 1.7.30, MCP SDK 1.32.2, body-parser, cross-spawn, undici, ws and others), so the install is frozen as upstream tested it.
 - No signal preload: v6 handles SIGTERM/SIGINT itself, so `CMD` is just `apps/server/dist/index.mjs`.
 - Left out: `HEALTHCHECK` (probe `GET /api/health` from outside).
+- Opt-in `OIDC_ASSUME_EMAIL_VERIFIED=true` (not upstream, default off): adds `trustedProviders: ["custom"]` to better-auth's `account.accountLinking`, so an SSO login from the generic OAuth provider links to the existing account with the same email even when the provider omits `email_verified` (Cloudflare Access SaaS OIDC). Only enable it when the provider restricts who can sign in. The build `sed`-patches the server bundle and fails if upstream's code changes.
 
 ## Measured
 
