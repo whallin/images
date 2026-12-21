@@ -1,13 +1,14 @@
 # opencloud
 
-[OpenCloud](https://github.com/opencloud-eu/opencloud) 9.3.0 (Apache-2.0), the upstream release binary on `gcr.io/distroless/static-debian13`, published as `ghcr.io/whallin/opencloud`. Replaces `opencloudeu/opencloud-rolling:9.3.0`; no patches.
+[OpenCloud](https://github.com/opencloud-eu/opencloud) 9.3.0 (Apache-2.0), built from the release source tarball and published as `ghcr.io/whallin/opencloud`. Replaces `opencloudeu/opencloud-rolling:9.3.0`; no source patches.
 
 ## Differences from upstream
 
-- **Release binary on distroless static** instead of Alpine with bash, curl, imagemagick, inotify-tools and friends. The binary is static and embeds the web UI and the built-in IdP; checksum pinned. No shell, package manager or `curl`.
-- **Non-root UID/GID 65532** (upstream: 1000). `/etc/opencloud` and `/var/lib/opencloud` are owned by it; mount your own volumes there and chown them.
+- **Static binary on `gcr.io/distroless/static-debian13`** (CGO off) instead of Alpine with bash, curl, imagemagick, inotify-tools and friends. The web UI is the release's prebuilt `web.tar.gz` and the built-in IdP UI is built with pnpm, as upstream does; both are embedded. No shell, package manager or `curl`.
+- **Newer Go and dependencies than the release binary** (Go 1.27.5, `golang.org/x/net`, `klauspost/compress`) to clear fixable HIGH CVEs in the upstream binary. Not a PIE build; symbols kept.
+- **Non-root UID/GID 65532** (upstream: 1000). `/etc/opencloud` and `/var/lib/opencloud` (the default config and data paths, as upstream's image) are owned by it; mount your own volumes there and chown them.
 - **`PROXY_TLS=false`** by default (plain HTTP on 9200 for a TLS-terminating reverse proxy). Upstream defaults to a self-signed certificate.
-- `linux/amd64` only. `gate: report`: the smoke test needs `init` first, so the generic start and comparison do not apply.
+- `linux/amd64` only. The smoke test needs `init` first, so there is no generic start or size comparison against upstream.
 
 ## First run
 
