@@ -45,7 +45,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 # ---- prune: upgrade, drop build and admin tooling, configure Apache for a non-root user ----
 FROM upstream AS prune
 COPY --from=redis /out/redis.so /tmp/redis.so
-COPY --from=redis /out/docker-php-ext-redis.ini /usr/local/etc/php/conf.d/docker-php-ext-redis.ini
+COPY --from=redis /out/docker-php-ext-redis.ini /tmp/docker-php-ext-redis.ini
 COPY apache/pricebuddy.conf /etc/apache2/conf-available/pricebuddy.conf
 COPY apache/pricebuddy-site.conf /etc/apache2/sites-available/pricebuddy.conf
 RUN <<'PRUNE'
@@ -72,7 +72,8 @@ wc -l < /tmp/purge.list
 for b in gcc make cron supervisord; do if command -v "$b"; then exit 1; fi; done
 
 # PHP extension: phpredis, built above against this PHP.
-mv /tmp/redis.so "$(php -r 'echo ini_get("extension_dir");')/redis.so"
+mv /tmp/redis.so "$(php -n -r 'echo ini_get("extension_dir");')/redis.so"
+mv /tmp/docker-php-ext-redis.ini /usr/local/etc/php/conf.d/docker-php-ext-redis.ini
 php -m | grep -x redis
 
 # Apache: :8080, one logger per stream, no default site, runtime state under /tmp, run as the container's uid.

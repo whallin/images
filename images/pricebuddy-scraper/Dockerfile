@@ -11,7 +11,7 @@ FROM jez500/seleniumbase-scrapper:v1.0.1@sha256:e3030d4545a66b40ad0e77b046a2e794
 
 FROM upstream AS prune
 USER root
-# Ubuntu security updates for everything except Chrome. Removed: curl, wget, sudo, nano, unzip and the -dev
+# Ubuntu security updates for everything except Chrome, and current releases of the Python packages Trivy flags. Removed: curl, wget, sudo, nano, unzip and the -dev
 # packages (nothing at run time uses them; the API never shells out to curl), docs, man pages, locale
 # translations (the generated en_US locale stays), apt and its lists, setuid bits. Chrome's UI translations
 # other than en-US are dropped (Chrome falls back to en-US). The user owns the places SeleniumBase writes
@@ -26,6 +26,10 @@ du -sk / --exclude=/proc --exclude=/sys 2> /dev/null | sed 's/^/rootfs before (K
 if dpkg -s google-chrome-stable &> /dev/null; then apt-mark hold google-chrome-stable; fi
 apt-get update -qq
 apt-get upgrade -y -qq --no-install-recommends
+# Trivy fails on HIGH/CRITICAL findings in upstream's pinned Python packages: move them to current releases
+# within what SeleniumBase and the API require (pip resolves against their constraints).
+python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel pillow urllib3 certifi soupsieve msgpack filelock
+python3 -m pip check || :
 { dpkg-query -W -f='${Package}\n' curl wget sudo nano unzip '*-dev' || :; } | sort -u | xargs -r dpkg --purge --force-depends || :
 rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
   /var/lib/apt/lists /var/cache/apt /var/cache/debconf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
