@@ -1,0 +1,14 @@
+description: Ontime (rundown and timer for live events) built from the tagged release on distroless Node, no shell or package manager
+source: https://github.com/cpvalente/ontime
+licence: GPL-3.0-or-later
+# renovate: datasource=github-releases depName=cpvalente/ontime extractVersion=^v(?<version>.+)$
+version: 4.16.1
+revision: 1
+compare: getontime/ontime:v{version}
+compare-port: 4001
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 4001
+  path: /ready
+  timeout: 90
