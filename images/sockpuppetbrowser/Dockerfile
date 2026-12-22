@@ -4,8 +4,8 @@
 # upstream from Google's moving "current" deb, which cannot be pinned by checksum or rebuilt from source,
 # so this keeps upstream's exact filesystem and removes what Chrome and the proxy never read.
 # Kept as upstream ships it (so behavior is unchanged): Debian bookworm, a shell and tini (the entrypoint,
-# xvfb-run and the orphan handling need them), Xvfb/openbox for headful mode, python venv, every Noto font
-# (the proxy documents CJK/emoji rendering), Chrome's setuid sandbox helper, `--no-sandbox` launch flags.
+# xvfb-run and the orphan handling need them), Xvfb/openbox for headful mode, python venv, the Noto
+# Latin/other-script and emoji fonts, Chrome's setuid sandbox helper, `--no-sandbox` launch flags.
 FROM dgtlmoon/sockpuppetbrowser:0.0.5@sha256:71fed9b1de8de865a8f30c61e6d8d129de183bf34f8cc545dc7ae499198ec935 AS upstream
 
 FROM upstream AS prune
@@ -15,13 +15,22 @@ USER root
 # Removed: docs, man pages, locale data, apt/dpkg caches and the apt tools, Chrome's UI translations other
 # than en-US and sv (Chrome falls back to en-US), Mesa's LLVM software rasterizer and DRI drivers (the proxy
 # always starts Chrome with --disable-gpu, which uses Chrome's bundled SwiftShader), and pip/setuptools
-# inside the venv (the proxy's own bytecode caches stay). setuid bits are cleared except Chrome's sandbox helper.
+# inside the venv (the proxy's own bytecode caches stay), Widevine (DRM playback, unused by a scraping proxy),
+# the Noto CJK opentype fonts (no non-Latin pages; Latin, other-script Noto and emoji fonts stay), and the
+# Ghostscript/HEIF/x265 libraries, which only openbox's imlib2 ps/heif icon loaders dlopen (Chrome never links
+# them), together with those two loaders so nothing is left with a dangling library. setuid bits are cleared
+# except Chrome's sandbox helper.
 RUN set -eux; \
     apt-get update -qq; \
     DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq --no-install-recommends; \
     rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
       /var/lib/apt/lists /var/cache/apt /var/cache/debconf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
       /usr/lib/*-linux-gnu/libLLVM* /usr/lib/*-linux-gnu/libgallium* /usr/lib/*-linux-gnu/libz3* /usr/lib/*-linux-gnu/dri \
+      /opt/google/chrome/WidevineCdm /usr/share/fonts/opentype/noto /etc/fonts/conf.d/70-fonts-noto-cjk.conf \
+      /usr/share/fontconfig/conf.avail/70-fonts-noto-cjk.conf \
+      /usr/lib/*-linux-gnu/libgs.so* /usr/lib/*-linux-gnu/libx265.so* /usr/lib/*-linux-gnu/libheif.so* /usr/lib/*-linux-gnu/libheif \
+      /usr/lib/*-linux-gnu/libspectre.so* /usr/lib/*-linux-gnu/imlib2/loaders/heif.so /usr/lib/*-linux-gnu/imlib2/loaders/ps.so \
+      /usr/share/ghostscript /etc/ghostscript /var/lib/ghostscript /usr/share/color/icc/ghostscript \
       /usr/src/app/lib/python3*/site-packages/pip /usr/src/app/lib/python3*/site-packages/pip-* \
       /usr/src/app/lib/python3*/site-packages/setuptools* /usr/src/app/lib/python3*/site-packages/_distutils_hack /usr/src/app/lib/python3*/site-packages/distutils-precedence.pth \
       /usr/src/app/bin/pip /usr/src/app/bin/pip3*; \

@@ -20,8 +20,9 @@ Upstream: `dgtlmoon/sockpuppetbrowser:0.0.5` (the deployed `latest` is a rebuild
   en-US and sv (Chrome falls back to en-US), Mesa's LLVM rasterizer, `libgallium` and DRI drivers (the proxy always starts Chrome
   with `--disable-gpu`, so SwiftShader is used; verified headless and headful), pip/setuptools in the venv, setuid bits (except
   Chrome's `chrome-sandbox`).
-- **Kept on purpose**, so behavior does not change: all Noto fonts including CJK and emoji (upstream documents them so pages in any
-  script render), the shell and `tini` (entrypoint, `xvfb-run` and orphan reaping need them), Xvfb/openbox (headful mode), the
+- Also removed: Widevine, the Noto CJK opentype fonts (no non-Latin pages), and the Ghostscript, HEIF and x265 libraries (only
+  openbox's imlib2 `ps`/`heif` loaders dlopen them; those two loaders go too).
+- **Kept on purpose**, so behavior does not change: the other Noto fonts and emoji, the shell and `tini` (entrypoint, `xvfb-run` and orphan reaping need them), Xvfb/openbox (headful mode), the
   `--no-sandbox` launch flags. This image is not distroless and has a shell; it cannot be, with Chrome and `xvfb-run`.
 - Not done: replacing Google Chrome with Debian's Chromium (a different browser build, which matters to scraping fingerprints),
   arm64.
@@ -36,9 +37,9 @@ From CI. Gate: enforce, better on size; ready time within noise; idle memory equ
 | `dgtlmoon/sockpuppetbrowser:latest` | 1136.7 | 0.35 | 28.5 |
 
 The custom smoke test runs the image hardened (`--read-only`, `--cap-drop ALL`, tmpfs) in headless and headful mode: `/stats`,
-then a CDP session through the proxy that launches Chrome, loads a page with Latin, CJK and emoji text, reads the title and takes a
+then a CDP session through the proxy that launches Chrome, loads a page with Latin and emoji text, reads the title and takes a
 screenshot. **Not verified:** a real changedetection.io / Playwright workload, Chrome behavior with upstream's `seccomp` profile
-instead of `--no-sandbox` plus `SYS_ADMIN`, and CJK/emoji glyph rendering by eye (fonts are untouched).
+instead of `--no-sandbox` plus `SYS_ADMIN`, and emoji glyph rendering by eye.
 
 ## Running it
 

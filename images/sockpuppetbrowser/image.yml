@@ -3,7 +3,7 @@ source: https://github.com/dgtlmoon/sockpuppetbrowser
 licence: Apache-2.0
 # renovate: datasource=docker depName=dgtlmoon/sockpuppetbrowser
 version: 0.0.5
-revision: 1
+revision: 2
 compare: dgtlmoon/sockpuppetbrowser:latest
 compare-port: 8080
 gate: enforce
