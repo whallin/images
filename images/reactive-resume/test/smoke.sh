@@ -4,7 +4,8 @@
 #   1. /api/health is healthy (migrations ran from /app/migrations, database and local storage reachable)
 #   2. / serves the web app and an unknown path falls back to it
 #   3. sign-up and sign-in over /api/auth work (better-auth, bcrypt, drizzle/pg writes)
-#   4. the image runs as uid 65532 and `docker stop` ends it promptly (SIGTERM)
+#   4. a PDF export of a sample resume (signed-in session, /api/openapi/resumes/{id}/pdf) renders in-process
+#   5. the image runs as uid 65532 and `docker stop` ends it promptly (SIGTERM)
 set -euo pipefail
 
 ref="${IMAGE_REF:?IMAGE_REF}"
@@ -44,6 +45,21 @@ code="$(auth sign-in/email '{"email":"smoke@example.com","password":"smoke-passw
 [[ $code == 200 ]] || fail "sign-in returned $code"
 code="$(auth sign-in/email '{"email":"smoke@example.com","password":"wrong-password-1"}')"
 [[ $code == 401 ]] || fail "wrong password returned $code, expected 401"
+
+# PDF export renders in-process (react-pdf, harfbuzz, @napi-rs/canvas), which exercises the pruned node_modules.
+jar="$(mktemp)"
+trap 'rm -f "$jar"; docker rm -f "$name" &> /dev/null || :; docker volume rm "$vol" &> /dev/null || :; smoke_down' EXIT
+code="$(curl -sS -o /dev/null -w '%{http_code}' -c "$jar" -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
+  -d '{"email":"smoke@example.com","password":"smoke-password-1"}' "$url/api/auth/sign-in/email")"
+[[ $code == 200 ]] || fail "cookie sign-in returned $code"
+api() { curl -sS -b "$jar" -H 'Origin: http://localhost:3000' "$@"; }
+id="$(api -H 'Content-Type: application/json' -d '{"name":"Smoke Resume","tags":[],"withSampleData":true}' "$url/api/openapi/resumes" | tr -d '"')"
+[[ $id =~ ^[A-Za-z0-9_-]+$ ]] || fail "resume create returned: $id"
+api -o "$jar.pdf" -w '%{http_code}' "$url/api/openapi/resumes/$id/pdf" > "$jar.code" || fail "PDF export request failed"
+[[ "$(< "$jar.code")" == 200 ]] || fail "PDF export returned $(< "$jar.code")"
+[[ "$(head -c 5 "$jar.pdf")" == %PDF- ]] || fail "PDF export is not a PDF"
+(( $(wc -c < "$jar.pdf") > 5000 )) || fail "PDF export is implausibly small"
+rm -f "$jar" "$jar.pdf" "$jar.code"
 
 [[ "$(docker inspect -f '{{.Config.User}}' "$name")" == 65532:65532 ]] || fail "image user is not 65532:65532"
 s0=$SECONDS

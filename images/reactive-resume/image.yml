@@ -3,7 +3,7 @@ source: https://github.com/reactive-resume/reactive-resume
 licence: MIT
 # renovate: datasource=github-releases depName=reactive-resume/reactive-resume extractVersion=^v(?<version>6\..+)$
 version: 6.1.3
-revision: 2
+revision: 3
 compare: ghcr.io/reactive-resume/reactive-resume:v{version}
 compare-port: 3000
 gate: enforce

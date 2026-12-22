@@ -5,7 +5,7 @@
 # these differences: pnpm comes from a lockfile-pinned npm install instead of the ghcr.io/pnpm/pnpm base; the
 # runtime is gcr.io/distroless/nodejs26 instead of node:26-slim (no shell, apt, perl or coreutils, no
 # HEALTHCHECK, no docker-entrypoint.sh: it only serves Cloudron and the root-to-node switch); node_modules loses
-# typings, sourcemaps, markdown and test dirs; the web bundle loses *.map.
+# typings, sourcemaps, markdown and test dirs and the mobile/CLI tooling its peers pull in; the web bundle loses *.map.
 #   node apps/server/dist/index.mjs   (cwd /app)   runs migrations from /app/migrations, serves :3000
 # Needs PostgreSQL (DATABASE_URL), APP_URL and AUTH_SECRET (32+ characters). Storage is local (/app/data) unless
 # S3_* is set; Redis (REDIS_URL) is optional. PDFs are rendered in-process (react-pdf), no printer service.
@@ -37,6 +37,18 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter server deploy --prod --store-dir=/pnpm/store /prod/server \
  && find /prod/server/node_modules -type d \( -name test -o -name tests -o -name docs -o -name .github \) -prune -exec rm -rf {} + \
  && find /prod/server/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.md' -o -name '*.markdown' \) -delete
+# drizzle-orm's optional expo-sqlite peer is auto-installed, which drags in expo, react-native, metro and hermes (the
+# mobile app's toolchain), and drizzle-kit, esbuild and lightningcss are CLI/build tools: the server bundle imports
+# none of them (esbuild is only in react-email's CLI). Match the pnpm store dirs by name prefix, not substring:
+# drizzle-orm's own store dir carries "expo-sqlite" in its peer suffix. Then drop the links left dangling.
+RUN find /prod/server/node_modules/.pnpm /prod/server/node_modules -maxdepth 1 \( \
+      -name 'expo@*' -o -name 'expo-*' -o -name '@expo' -o -name '@expo+*' \
+      -o -name 'react-native@*' -o -name 'react-native-*' -o -name '@react-native' -o -name '@react-native+*' \
+      -o -name 'babel-preset-expo@*' -o -name 'hermes-compiler@*' -o -name 'metro@*' -o -name 'metro-*' \
+      -o -name 'esbuild@*' -o -name '@esbuild' -o -name '@esbuild+*' -o -name 'lightningcss@*' -o -name 'lightningcss-*' \
+      -o -name 'drizzle-kit@*' -o -name 'fb-dotslash@*' \
+    \) -prune -exec rm -rf {} + \
+ && find /prod/server/node_modules -xtype l -delete
 
 # ---- stage: the runtime tree, timestamps fixed, /app/data owned by the runtime user ----
 FROM ${NODE} AS stage
