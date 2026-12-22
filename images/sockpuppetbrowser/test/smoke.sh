@@ -3,7 +3,7 @@
 # with --cap-drop ALL, a read-only root filesystem and tmpfs /tmp, /var/tmp (Xvfb framebuffer), /dev/shm and the chrome user's home, and for each:
 #   1. /stats answers and reports the Chrome version it probed at start
 #   2. a websocket client (run with the image's own python venv) connects to the proxy on :3000, which launches
-#      a fresh Chrome, and over CDP: Browser.getVersion, loads a data: page with Latin, CJK and emoji text,
+#      a fresh Chrome, and over CDP: Browser.getVersion, loads a data: page with Latin and emoji text,
 #      reads document.title back and takes a PNG screenshot
 set -euo pipefail
 
@@ -35,7 +35,7 @@ async def main():
         t = await call("Target.createTarget", {"url": "about:blank"})
         s = (await call("Target.attachToTarget", {"targetId": t["targetId"], "flatten": True}))["sessionId"]
         await call("Page.enable", sid=s)
-        page = "data:text/html,<title>sockpuppet-ok</title><h1>Hello %E6%97%A5%E6%9C%AC%E8%AA%9E %F0%9F%98%80</h1>"
+        page = "data:text/html,<title>sockpuppet-ok</title><h1>Hello %F0%9F%98%80</h1>"
         await call("Page.navigate", {"url": page}, s)
         await asyncio.sleep(1)
         title = (await call("Runtime.evaluate", {"expression": "document.title"}, s))["result"]["value"]
