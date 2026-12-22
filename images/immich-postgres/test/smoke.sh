@@ -29,10 +29,12 @@ ready
 expect vchord.so "SHOW shared_preload_libraries"
 expect '"$user", public' "SHOW search_path"
 expect on "SHOW data_checksums"
-expect 18 "SELECT current_setting('server_version_num')::int / 10000"
+expect 19 "SELECT current_setting('server_version_num')::int / 10000"
 expect en_US.utf8 "SELECT datcollate FROM pg_database WHERE datname = 'immich'"
 q "CREATE EXTENSION vchord CASCADE;" > /dev/null
 expect 2 "SELECT count(*) FROM pg_extension WHERE extname IN ('vchord','vector')"
+expect 1.5.0 "SELECT extversion FROM pg_extension WHERE extname = 'vchord'"
+expect 1.0.0 "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
 q "CREATE EXTENSION cube; CREATE EXTENSION earthdistance; CREATE EXTENSION pg_trgm; CREATE EXTENSION unaccent;" > /dev/null
 q "CREATE TABLE items (id int PRIMARY KEY, embedding vector(3));
    INSERT INTO items SELECT g, ARRAY[g, g * 2, g * 3]::real[]::vector FROM generate_series(1, 300) g;
@@ -42,7 +44,7 @@ expect 7 "SELECT id FROM items ORDER BY embedding <-> '[7,14,21]' LIMIT 1"
 expect 12:00 "SELECT to_char('2026-01-01 11:00+00'::timestamptz AT TIME ZONE 'Europe/Stockholm', 'HH24:MI')"
 # Login over TCP with the password (scram), not only the trusted socket.
 docker exec -e PGPASSWORD=smoke "$c" psql -qAt -h 127.0.0.1 -U postgres -d immich -c 'SELECT 1' > /dev/null
-docker exec "$c" sh -c '! test -e /usr/lib/postgresql/18/lib/llvmjit.so && ! command -v perl && ! command -v apt-get && ! command -v gosu && test "$(id -u)" = 999'
+docker exec "$c" sh -c '! test -e /usr/lib/postgresql/19/lib/llvmjit.so && ! command -v perl && ! command -v apt-get && ! command -v gosu && test "$(id -u)" = 999'
 
 # Restarts on its existing data directory without initdb.
 docker restart "$c" > /dev/null
