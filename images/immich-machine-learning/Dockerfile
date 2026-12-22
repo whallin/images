@@ -2,7 +2,7 @@
 # Immich machine learning, CPU only (onnxruntime), on distroless Python. The venv comes from upstream's uv.lock
 # (`uv sync --frozen --extra cpu`, no dev groups), tests, stubs, headers and unused onnxruntime tooling are dropped,
 # bytecode is built here, and start.py (no tini, no shell) execs the same gunicorn command as immich_ml/__main__.py.
-# Left out: watchfiles (dev reload), the openvino/cuda/armnn/rknn/rocm device images, HEALTHCHECK, the i915 OpenVINO workaround.
+# Left out: watchfiles (dev reload), hf_xet (huggingface_hub downloads over plain HTTP), the openvino/cuda/armnn/rknn/rocm device images, HEALTHCHECK, the i915 OpenVINO workaround.
 
 # The builder's Python minor must match the distroless one (3.13).
 FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,t
     rm -f /etc/apt/apt.conf.d/docker-clean && apt-get update -q \
  && apt-get install -qy --no-install-recommends git ca-certificates libgomp1 libmimalloc3
 
-ARG SRC_SHA256=9e29ebacfdbe1dcbc553d97128c4775ae90a62f5bc30c1803a996829443575b1
+ARG SRC_SHA256=c4a3cf158fda10a795b495bc42cae4eff57119fce2b1502c079570bed0a7333c
 ADD --checksum=sha256:${SRC_SHA256} https://github.com/immich-app/immich/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=2 "immich-${VERSION}/machine-learning" \
@@ -35,11 +35,12 @@ RUN --mount=type=cache,target=/root/.cache/uv \
  && uv pip check --python /opt/venv/bin/python
 
 # Tests, stubs, headers, f2py and onnxruntime's training/quantization/transformers tooling are not imported by the
-# service. Bytecode is rebuilt unchecked-hash so the timestamps normalized below do not invalidate it.
+# service. hf_xet (Rust download accelerator) goes too: huggingface_hub falls back to plain HTTP without it, and the import
+# check below runs after it is gone. Bytecode is rebuilt unchecked-hash so the timestamps normalized below do not invalidate it.
 RUN cd /opt/venv/lib/python3.13/site-packages \
  && find . -type d \( -name tests -o -name test -o -name __pycache__ -o -name include -o -name f2py \) -prune -exec rm -rf {} + \
  && find . \( -name '*.pyi' -o -name 'py.typed' -o -name '*.a' \) -delete \
- && rm -rf onnxruntime/tools onnxruntime/quantization onnxruntime/transformers onnxruntime/datasets \
+ && rm -rf onnxruntime/tools onnxruntime/quantization onnxruntime/transformers onnxruntime/datasets hf_xet hf_xet-*.dist-info \
  && PYTHONPATH=/opt/venv/lib/python3.13/site-packages:/src python -c \
       "import gunicorn, uvicorn, cv2, onnx, onnxruntime, PIL, numpy, orjson, rapidocr, tokenizers, huggingface_hub, pydantic_settings, rich, multipart" \
  && python -m compileall -q -j0 --invalidation-mode unchecked-hash /opt/venv/lib /src/immich_ml \
@@ -61,7 +62,7 @@ COPY --chmod=644 start.py /opt/start.py
 # mimalloc through /etc/ld.so.preload; here LD_PRELOAD does it.
 ENV PYTHONPATH=/opt/site-packages:/usr/src PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp \
     LD_LIBRARY_PATH=/usr/local/lib LD_PRELOAD=/usr/local/lib/libmimalloc.so MACHINE_LEARNING_MODEL_ARENA=false \
-    DEVICE=cpu TRANSFORMERS_CACHE=/cache MACHINE_LEARNING_CACHE_FOLDER=/cache HF_HOME=/cache/hf-cache
+    DEVICE=cpu HF_HUB_DISABLE_XET=1 TRANSFORMERS_CACHE=/cache MACHINE_LEARNING_CACHE_FOLDER=/cache HF_HOME=/cache/hf-cache
 WORKDIR /usr/src
 USER 1000:1000
 VOLUME ["/cache"]

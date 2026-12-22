@@ -1,6 +1,6 @@
 # immich-machine-learning
 
-[Immich](https://github.com/immich-app/immich) machine learning 4.0.0 (AGPL-3.0), CPU only (onnxruntime), built from upstream's `machine-learning/uv.lock` onto `gcr.io/distroless/python3-debian13` (Python 3.13) and published as `ghcr.io/whallin/immich-machine-learning`.
+[Immich](https://github.com/immich-app/immich) machine learning 4.0.1 (AGPL-3.0), CPU only (onnxruntime), built from upstream's `machine-learning/uv.lock` onto `gcr.io/distroless/python3-debian13` (Python 3.13) and published as `ghcr.io/whallin/immich-machine-learning`.
 
 ## Differences from upstream
 
@@ -13,6 +13,7 @@
 ## Left out
 
 - OpenVINO, CUDA, ArmNN, RKNN and ROCm variants, and the OpenVINO i915 workaround in `__main__.py`.
+- `hf_xet`, huggingface_hub's optional Rust download accelerator: downloads fall back to plain HTTP (`HF_HUB_DISABLE_XET=1` silences the warning).
 - `watchfiles` (only used by uvicorn's `--reload`): the lock pins 0.21.0, which has no cp313 wheel and would need a Rust toolchain.
 - The `IMMICH_BUILD*` informational variables.
 - Models are not bundled; they download into `/cache` on first use, as upstream.
@@ -31,7 +32,7 @@ Gate: `enforce`, better on all three. The size win is modest: the onnxruntime, n
 ```yaml
 services:
   immich-machine-learning:
-    image: ghcr.io/whallin/immich-machine-learning:4.0.0-r1
+    image: ghcr.io/whallin/immich-machine-learning:4.0.1-r1
     user: "1000:1000"
     read_only: true
     cap_drop: [ALL]
