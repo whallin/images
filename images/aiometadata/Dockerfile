@@ -57,7 +57,7 @@ FROM ${BASE}
 COPY --from=stage /out/app /app
 COPY --from=stage --chown=65532:65532 /out/addon /app/addon
 WORKDIR /app
-ENV UV_THREADPOOL_SIZE=16 DOTENV_CONFIG_QUIET=true NODE_ENV=production
+ENV UV_THREADPOOL_SIZE=16 DOTENV_CONFIG_QUIET=true NODE_ENV=production MALLOC_ARENA_MAX=2
 EXPOSE 3232
 VOLUME /app/addon/data
 USER 65532:65532
