@@ -1,5 +1,5 @@
 // bentopdf-server: a static file server that reproduces upstream's nginx.conf for BentoPDF (redirects,
-// try_files, cache lifetimes, gzip, the generated security headers, the docs CSP and ROBOTS_NOINDEX),
+// try_files, cache lifetimes, gzip, the generated security headers and ROBOTS_NOINDEX),
 // so the image needs no nginx. Standard library only.
 package main
 
@@ -43,14 +43,6 @@ var redirects = func() []redirect {
 		{`^/tools/?(\?.*)?$`, `/${1}`},
 		{`^` + l + `/tools/?(\?.*)?$`, `${1}${2}`},
 		{`^/tools/([a-z0-9][a-z0-9-]+?)(?:\.html)?(\?.*)?$`, `/${1}${2}`},
-		{`^/(getting-started|contributing)(\?.*)?$`, `/docs/${1}${2}`},
-		{`^/self-hosting(/.*)?$`, `/docs/self-hosting${1}`},
-		{`^/docs/(.+?)/index\.html(\?.*)?$`, `/docs/${1}/${2}`},
-		{`^/docs/index\.html(\?.*)?$`, `/docs/${1}`},
-		{`^/docs/(.+?)\.html(\?.*)?$`, `/docs/${1}${2}`},
-		{`^/docs/tools/pdf-to-docx/?(\?.*)?$`, `/docs/tools/pdf-to-word${1}`},
-		{`^/docs/tools/decrypt-pdf/?(\?.*)?$`, `/docs/tools/unlock-pdf${1}`},
-		{`^/docs/tools/encrypt-pdf/?(\?.*)?$`, `/docs/tools/protect-pdf${1}`},
 		{`^` + le + `?/index\.html(\?.*)?$`, `${1}/${2}`},
 		{`^` + le + `?/pdf-to-docx(?:\.html)?/?(\?.*)?$`, `${1}/pdf-to-word${2}`},
 		{`^` + le + `?/decrypt-pdf(?:\.html)?/?(\?.*)?$`, `${1}/unlock-pdf${2}`},
@@ -89,7 +81,6 @@ type header struct{ k, v string }
 type server struct {
 	root     fs.FS
 	headers  []header // security-headers.conf
-	docsHdrs []header // security-headers-docs.conf
 	noindex  bool
 	gzPool   sync.Pool
 }
@@ -165,13 +156,9 @@ func (g *gzWriter) Write(b []byte) (int, error) {
 	return g.zw.Write(b)
 }
 
-func (s *server) setCommon(w http.ResponseWriter, docs bool) {
+func (s *server) setCommon(w http.ResponseWriter) {
 	h := w.Header()
-	hs := s.headers
-	if docs {
-		hs = s.docsHdrs
-	}
-	for _, x := range hs {
+	for _, x := range s.headers {
 		h.Set(x.k, x.v)
 	}
 	if s.noindex {
@@ -272,8 +259,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	docs := u == "/docs" || strings.HasPrefix(u, "/docs/")
-	s.setCommon(w, docs)
+	s.setCommon(w)
 	for _, rd := range redirects {
 		if rd.re.MatchString(uri) {
 			w.Header().Set("Location", rd.re.ReplaceAllString(uri, rd.repl))
@@ -291,10 +277,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(u, "/pdfjs-viewer/") || strings.HasPrefix(u, "/pdfjs-annotation-viewer/"):
 		file, secs = s.tryFiles(u, false, ""), year
-	case u == "/docs":
-		file, secs = s.tryFiles("/docs/index.html", false, ""), minute
-	case strings.HasPrefix(u, "/docs/"):
-		file, secs = s.tryFiles(u, true, "/docs/index.html"), minute
 	case strings.Contains(u, "/src/pages/"):
 		s.notFound(w, r)
 		return
@@ -329,7 +311,6 @@ func main() {
 	s := &server{
 		root:     os.DirFS(root),
 		headers:  loadHeaders(conf + "/security-headers.conf"),
-		docsHdrs: loadHeaders(conf + "/security-headers-docs.conf"),
 		noindex:  os.Getenv("ROBOTS_NOINDEX") == "true",
 	}
 	s.gzPool.New = func() any { zw, _ := gzip.NewWriterLevel(io.Discard, 6); return zw }
