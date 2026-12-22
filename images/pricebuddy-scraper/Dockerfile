@@ -35,8 +35,14 @@ apt-get upgrade -y -qq --no-install-recommends
 python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel urllib3 certifi msgpack filelock
 # Pillow's fixed release needs Python 3.11, and nothing on the API's path imports it (SeleniumBase and pyscreeze
 # load it only for GUI automation and image drawing, which the API never calls), so it is removed instead.
+# soupsieve (BeautifulSoup's CSS selectors) has a HIGH finding fixed only for newer Python; the API parses with find()
+# and never selects, so it goes too.
 python3 -m pip uninstall -y pillow soupsieve
-python3 -c 'import filelock, seleniumbase, bs4; print(filelock.__version__ if hasattr(filelock, "__version__") else "filelock ok")'
+# waitress replaces Flask's development server, which warns against production use.
+python3 -m pip install --no-cache-dir waitress
+sed -i 's/^    app.run(host=API_HOST, port=API_PORT, debug=False)$/    from waitress import serve; serve(app, host=API_HOST, port=API_PORT, threads=4)/' /SeleniumBase/api/server.py
+grep -q 'serve(app, host=API_HOST' /SeleniumBase/api/server.py
+python3 -c 'import filelock, seleniumbase, bs4, waitress; print("imports ok")'
 python3 -m pip check || :
 # pip goes last: Trivy reads the SBOM in its vendored libraries (pip/_vendor/bom.cdx.json lists setuptools 70.3.0, vendored
 # for pkg_resources) and nothing installs packages at run time (SeleniumBase only pip-installs pyautogui for GUI helpers the API never uses).
