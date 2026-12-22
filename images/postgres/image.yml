@@ -1,8 +1,8 @@
-description: PostgreSQL 18 on Debian trixie (glibc) with contrib modules; no JIT, perl, Patroni or apt
+description: PostgreSQL 19 on Debian trixie (glibc) with contrib modules; no JIT, perl, Patroni or apt
 source: https://github.com/postgres/postgres
 licence: PostgreSQL
-# renovate: datasource=docker depName=postgres versioning=loose extractVersion=^(?<version>18\.\d+)-trixie$
-version: "18.7"
+# renovate: datasource=docker depName=postgres versioning=loose extractVersion=^(?<version>19\.\d+)-trixie$
+version: "19.0"
 revision: 1
 # Upstream image the user runs (Alpine, musl); compared on size, ready time and idle memory.
 compare: postgres:{version}-alpine

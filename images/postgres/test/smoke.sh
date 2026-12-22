@@ -32,11 +32,11 @@ expect 3 "SELECT count(*) FROM pg_extension WHERE extname IN ('pg_stat_statement
 expect 500 "SELECT setting FROM pg_settings WHERE name = 'auto_explain.log_min_duration'" 
 expect t "SELECT 'Alpha' < 'alpha'"  # C.UTF-8 byte order, as on musl
 expect bC.UTF-8 "SELECT datlocprovider::text || datlocale FROM pg_database WHERE datname = 'app'"
-expect 18 "SELECT current_setting('server_version_num')::int / 10000"
+expect 19 "SELECT current_setting('server_version_num')::int / 10000"
 # Login over TCP with the password (scram), not only the trusted socket.
 docker exec -e PGPASSWORD=smoke "$c" psql -qAt -h 127.0.0.1 -U postgres -d app -c 'SELECT 1' > /dev/null
 
-docker exec "$c" sh -c '! test -e /usr/lib/postgresql/18/lib/llvmjit.so && ! command -v perl && ! command -v apt-get && test "$(id -u)" = 999 && test -s /var/lib/postgresql/18/docker/PG_VERSION'
+docker exec "$c" sh -c '! test -e /usr/lib/postgresql/19/lib/llvmjit.so && ! command -v perl && ! command -v apt-get && test "$(id -u)" = 999 && test -s /var/lib/postgresql/19/docker/PG_VERSION'
 
 # Restarts on its existing data directory without initdb.
 docker restart "$c" > /dev/null
