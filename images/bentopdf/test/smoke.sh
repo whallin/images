@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # BentoPDF smoke test (IMAGE_REF), under --read-only, --cap-drop ALL and uid 65532. Checks what upstream's
-# nginx.conf provides: the cross-origin isolation headers the WASM tools need, the docs CSP, redirects,
+# nginx.conf provides: the cross-origin isolation headers the WASM tools need, redirects,
 # try_files, 404 handling, gzip, ranges, and ROBOTS_NOINDEX.
 set -euo pipefail
 
@@ -36,7 +36,6 @@ curl -fsS --compressed "$(b /)" | grep -qi '<html' || fail "gzip body"
 r="$(hdr "$(b /index.html)")"; need '^HTTP/1.1 301' "$r" "/index.html"; need '^location: /' "$r" "/index.html target"
 r="$(hdr "$(b /en/)")"; need '^HTTP/1.1 301' "$r" "/en/"
 r="$(hdr "$(b /tools/merge-pdf)")"; need '^location: /merge-pdf' "$r" "/tools/ redirect"
-r="$(hdr "$(b /docs/index.html)")"; need '^HTTP/1.1 301' "$r" "docs index"
 r="$(hdr "$(b /nothing-here-xyz)")"; need '^HTTP/1.1 404' "$r" "404"
 r="$(hdr "$(b /src/pages/x.html)")"; need '^HTTP/1.1 301' "$r" "src/pages redirect"
 r="$(hdr "$(b /x/src/pages/y)")"; need '^HTTP/1.1 404' "$r" "src/pages 404"
@@ -44,10 +43,11 @@ r="$(hdr "$(b /x/src/pages/y)")"; need '^HTTP/1.1 404' "$r" "src/pages 404"
 r="$(hdr "$(b /../../etc/passwd)")"; need '^HTTP/1.1 \(404\|400\|301\)' "$r" "traversal"
 r="$(hdr -X POST "$(b /)")"; need '^HTTP/1.1 405' "$r" "POST"
 
-# the docs have their own CSP and fall back to the docs index
-r="$(hdr "$(b /docs/)")"; need '^HTTP/1.1 301' "$r" "/docs/ slash"
-r="$(hdr "$(b /docs)")"; need '^HTTP/1.1 200' "$r" "/docs"; need "script-src 'self' 'sha256-" "$r" "docs CSP"
-r="$(hdr "$(b /docs/no-such-page)")"; need '^HTTP/1.1 200' "$r" "docs fallback"
+# the docs site is not built into the image
+for p in /docs /docs/ /docs/getting-started /getting-started /self-hosting; do
+  r="$(hdr "$(b $p)")"; grep -q '^HTTP/1.1 \(404\|301\)' <<< "$r" || fail "$p is served"
+  [[ "$(curl -s -o /dev/null -w '%{http_code}' -L "$(b $p)")" == 404 ]] || fail "$p does not end in 404"
+done
 
 # a JS asset from the page: long cache, cross-origin isolation headers, and a byte range
 asset="$(curl -fsS "$(b /)" | grep -o 'src="/assets/[^"]*\.js"' | head -1 | sed 's/^src="//;s/"$//')"
