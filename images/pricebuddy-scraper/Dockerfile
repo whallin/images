@@ -17,7 +17,11 @@ USER root
 # other than en-US are dropped (Chrome falls back to en-US). The user owns the places SeleniumBase writes
 # at run time: its working directory (logs, downloads), the API cache and screenshots, and the driver
 # directory (the undetected-chromedriver mode copies and patches the driver there, and a download of a
-# matching driver happens there if Chrome and the driver ever disagree).
+# matching driver happens there if Chrome and the driver ever disagree). Also removed, none of it read at run
+# time: the gcc/g++/cpp 11 toolchain with binutils, make, the sanitizer runtimes and dpkg-dev (SeleniumBase
+# installs nothing that compiles), perl (perl-base stays, dpkg needs it), Mesa's LLVM software rasterizer
+# and DRI drivers (Chrome renders with its bundled SwiftShader), Widevine, the icon themes (headless Chrome
+# draws no UI), the locale source tables (the generated en_US archive stays) and udev's hwdb.
 RUN <<'PRUNE'
 #!/bin/bash
 set -euxo pipefail
@@ -39,6 +43,16 @@ python3 -m pip check || :
 python3 -m pip uninstall -y pip
 test ! -e /usr/local/lib/python3.10/dist-packages/pip
 { dpkg-query -W -f='${Package}\n' curl wget nano unzip '*-dev' || :; } | sort -u | xargs -r dpkg --purge --force-depends || :
+# Purged by name (--force-depends: nothing Chrome, python or the API load comes from these) so the dpkg
+# database stops listing them for scanners; dpkg-query skips names that are not installed.
+{ dpkg-query -W -f='${Package}\n' gcc gcc-11 g++ g++-11 cpp cpp-11 binutils binutils-common binutils-x86-64-linux-gnu \
+    libasan6 libtsan0 libubsan1 liblsan0 libcc1-0 make dpkg-dev libc-dev-bin libc-devtools manpages manpages-dev \
+    perl libperl5.34 perl-modules-5.34 libgl1-mesa-dri libllvm15 adwaita-icon-theme humanity-icon-theme \
+    ubuntu-mono hicolor-icon-theme udev || :; } | sort -u | xargs -r dpkg --purge --force-depends || :
+rm -rf /usr/lib/gcc /usr/lib/*-linux-gnu/libLLVM* /usr/lib/*-linux-gnu/libgallium* /usr/lib/*-linux-gnu/libz3* \
+  /usr/lib/*-linux-gnu/dri /opt/google/chrome/WidevineCdm /usr/share/icons /usr/share/i18n /usr/lib/udev/hwdb.bin /usr/lib/udev/hwdb.d
+test ! -e /usr/bin/gcc -a ! -e /usr/bin/cc -a ! -e /usr/bin/make
+/opt/google/chrome/chrome --version
 rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/locale \
   /var/lib/apt/lists /var/cache/apt /var/cache/debconf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
   /root/.cache /root/.cache/pip /tmp/* /var/tmp/*

@@ -3,7 +3,7 @@ source: https://github.com/jez500/seleniumbase-scrapper
 licence: NOASSERTION
 # renovate: datasource=docker depName=jez500/seleniumbase-scrapper
 version: 1.0.1
-revision: 1
+revision: 2
 compare: jez500/seleniumbase-scrapper:v{version}
 compare-port: 3000
 gate: enforce
