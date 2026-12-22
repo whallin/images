@@ -31,12 +31,15 @@ set -eu
 du -sk /app | sed 's/^/app before (KiB): /'
 # Not imported by the services at runtime: bundlers and their native binaries (esbuild, rolldown,
 # lightningcss and the Go standard library inside esbuild's binaries), drizzle-kit (the migrator is drizzle-orm),
-# tsx, Bun's type declarations. A missing import would fail the smoke test (web SSR, api, migrations).
+# tsx, Bun's type declarations, @electric-sql/pglite
+# (devDependency of packages/auth and services/api, tests only). A missing import would fail the smoke test
+# (web SSR, api, migrations).
 for p in esbuild @esbuild @esbuild-kit drizzle-kit tsx vite rolldown @rolldown lightningcss \
   lightningcss-linux-x64-gnu lightningcss-linux-x64-musl bun-types postcss browserslist source-map-js \
-  caniuse-lite electron-to-chromium baseline-browser-mapping node-releases update-browserslist-db; do
+  caniuse-lite electron-to-chromium baseline-browser-mapping node-releases update-browserslist-db @electric-sql/pglite; do
   find /app/node_modules -type d -path "*/node_modules/$p" -prune -exec rm -rf {} +
 done
+rmdir /app/node_modules/@electric-sql
 find /app/node_modules -type f \( -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.map' \
   -o -name '*.md' -o -name '*.markdown' \) -delete
 find /app/node_modules -type d \( -name '.github' -o -name docs -o -name example -o -name examples \) -prune -exec rm -rf {} +
@@ -81,7 +84,7 @@ ASSUME
 # ---- supervisor: static Go binary ----
 FROM --platform=$BUILDPLATFORM ${GO} AS supervisor
 ARG TARGETARCH
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 WORKDIR /src
 COPY supervisor/ ./
 RUN --mount=type=cache,target=/root/.cache/go-build \
