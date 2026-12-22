@@ -3,9 +3,10 @@
 // are external), plus the Prisma CLI and client that entrypoint.mjs and the app load. The closure follows
 // dependencies, optionalDependencies and installed peerDependencies. Everything else at the top level of
 // node_modules (dev-only and feature-only packages that nothing imports) is deleted. Dot dirs (.prisma) and the
-// @documenso workspace links are kept.
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+// @documenso workspace links are kept (real packages under @documenso, such as skia-canvas, are roots like any
+// other). Native packages for other libcs or CPUs (npm installs what it can match) are dropped.
+import { existsSync, lstatSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 const nm = 'node_modules';
 const pkgOf = (spec) => {
@@ -13,6 +14,7 @@ const pkgOf = (spec) => {
   return spec.startsWith('@') ? p.slice(0, 2).join('/') : p[0];
 };
 
+const isWorkspaceLink = (spec) => spec.startsWith('@documenso/') && lstatSync(join(nm, pkgOf(spec))).isSymbolicLink();
 const roots = new Set(['prisma', '@prisma/client', '@prisma/engines']);
 const specRe = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"'./][^"']*)["']/g;
 const walk = (dir) => {
@@ -21,7 +23,7 @@ const walk = (dir) => {
     if (e.isDirectory()) walk(f);
     else if (/\.(m?js|cjs)$/.test(e.name)) {
       for (const [, spec] of readFileSync(f, 'utf8').matchAll(specRe)) {
-        if (!spec.startsWith('node:') && !spec.startsWith('@documenso/')) roots.add(pkgOf(spec));
+        if (!spec.startsWith('node:') && !(existsSync(join(nm, pkgOf(spec))) && isWorkspaceLink(spec))) roots.add(pkgOf(spec));
       }
     }
   }
@@ -35,16 +37,22 @@ const visit = (name) => {
   if (!existsSync(join(dir, 'package.json'))) return; // node builtin, or an optional dependency not installed
   keep.add(name);
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  for (const d of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies })) visit(d);
+  for (const d of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies })) {
+    if (d !== 'typescript' && !d.startsWith('@types/')) visit(d);
+  }
 };
 for (const r of roots) visit(r);
 
 let removed = 0;
 const rm = (name) => { rmSync(join(nm, name), { recursive: true, force: true }); removed++; };
 for (const e of readdirSync(nm)) {
-  if (e.startsWith('.') || e === '@documenso') continue;
+  if (e.startsWith('.')) continue;
   if (e.startsWith('@')) {
-    for (const s of readdirSync(join(nm, e))) if (!keep.has(`${e}/${s}`)) rm(`${e}/${s}`);
+    for (const s of readdirSync(join(nm, e))) {
+      const n = `${e}/${s}`;
+      if (e === '@documenso' && lstatSync(join(nm, n)).isSymbolicLink()) continue;
+      if (!keep.has(n) || (['@napi-rs', '@img', '@node-rs'].includes(e) && /musl|arm|darwin|win32|android|freebsd|riscv|ppc64|s390x|wasm32|ia32/.test(s))) rm(n);
+    }
     if (readdirSync(join(nm, e)).length === 0) rmSync(join(nm, e), { recursive: true });
   } else if (!keep.has(e)) rm(e);
 }
