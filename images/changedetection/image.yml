@@ -3,7 +3,7 @@ source: https://github.com/dgtlmoon/changedetection.io
 licence: Apache-2.0
 # renovate: datasource=github-releases depName=dgtlmoon/changedetection.io
 version: 0.71.4
-revision: 1
+revision: 2
 compare: ghcr.io/dgtlmoon/changedetection.io:{version}
 platforms: [linux/amd64]
 smoke:
