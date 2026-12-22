@@ -2,7 +2,7 @@ description: paperless-ngx document management repacked onto distroless with a s
 source: https://github.com/paperless-ngx/paperless-ngx
 licence: GPL-3.0-only
 # renovate: datasource=docker depName=ghcr.io/paperless-ngx/paperless-ngx
-version: 3.6.2
+version: 3.6.3
 revision: 2
 compare: ghcr.io/paperless-ngx/paperless-ngx:{version}
 compare-port: 8000

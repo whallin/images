@@ -10,7 +10,7 @@
 ARG GO=golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
 ARG BASE=gcr.io/distroless/cc-debian13@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a
 
-FROM ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628 AS upstream
+FROM ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517 AS upstream
 
 # ---- rootfs: prune the Python environment, then collect everything the final image needs under /out ----
 FROM upstream AS rootfs
@@ -25,14 +25,15 @@ du -sk /usr/local /usr/src/paperless | sed 's/^/before (KiB): /'
 
 # Not used: the torch stack (sentence-transformers, transformers, tokenizers, safetensors, huggingface-hub; only the
 # "huggingface" embedding backend loads it), the OpenAI SDK and llama-index's OpenAI integrations (only the
-# "openai-like" backend), barcodes (zxing-cpp is imported only when a barcode feature is on), flower, the MariaDB
-# client and the transitive dependencies only they pull in. llama-index-core, the Ollama LLM and embedding
+# "openai-like" backend), barcodes (zxing-cpp is imported only when a barcode feature is on), HEIC support
+# (pillow-heif with its bundled libheif, libde265 and x265; OCRmyPDF imports it inside try/except), flower, the
+# MariaDB client and the transitive dependencies only they pull in. llama-index-core, the Ollama LLM and embedding
 # integrations, ollama and sqlite-vec stay: AI suggestions, chat and the LLM index work against an Ollama server.
 # `uv pip check` below fails the build if a kept package misses one, and the import check covers the lazy imports.
 uv pip uninstall --system \
   flower hf-xet huggingface-hub llama-index-embeddings-huggingface llama-index-embeddings-openai \
   llama-index-embeddings-openai-like llama-index-llms-openai llama-index-llms-openai-like mpmath mysqlclient \
-  openai prometheus-client safetensors sentence-transformers shellingham sympy tokenizers torch tornado \
+  openai pillow-heif prometheus-client safetensors sentence-transformers shellingham sympy tokenizers torch tornado \
   transformers typer zxing-cpp 2>&1
 uv pip check --system
 (cd /usr/src/paperless/src && DJANGO_SETTINGS_MODULE=paperless.settings PAPERLESS_SECRET_KEY=build-time-only-0123456789abcdef0123456789 python3 -B -c \
@@ -141,7 +142,7 @@ ROOTFS
 # ---- supervisor: static Go binary ----
 FROM --platform=$BUILDPLATFORM ${GO} AS supervisor
 ARG TARGETARCH
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 WORKDIR /src
 COPY supervisor/ ./
 RUN --mount=type=cache,target=/root/.cache/go-build \

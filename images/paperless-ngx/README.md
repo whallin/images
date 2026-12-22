@@ -18,7 +18,7 @@ listed below.
 | shell, curl, apt, gosu | yes | no |
 | `HEALTHCHECK` | `curl localhost:8000` | none (check `GET /` or `/accounts/login/` from outside) |
 | OCR data | eng, deu, fra, ita, spa (+ `PAPERLESS_OCR_LANGUAGES` installed with apt at start) | eng, swe and osd, baked in |
-| Python packages | everything in `uv.lock` | without torch, sentence-transformers, transformers, llama-index-embeddings-huggingface/-openai*, llama-index-llms-openai*, openai, zxing-cpp, flower, mysqlclient and the packages only they need |
+| Python packages | everything in `uv.lock` | without torch, sentence-transformers, transformers, llama-index-embeddings-huggingface/-openai*, llama-index-llms-openai*, openai, pillow-heif, zxing-cpp, flower, mysqlclient and the packages only they need |
 | web UI languages | 38 full Angular builds (8 MiB each, twice) | `en-US`, `en-GB`, `sv-SE` (`UI_LOCALES` build arg); other languages are not selectable |
 | bytecode | compiled at container start | compiled at build (hash-checked), nothing to write at start |
 
@@ -42,6 +42,8 @@ that, together with docker's `stop_grace_period`).
   **fail with `ModuleNotFoundError`** when selected.
 - **Barcodes** (`PAPERLESS_CONSUMER_ENABLE_BARCODES`, ASN barcodes, barcode zones in zone OCR): `zxingcpp` is
   imported inside the reading function only. Off by default, **fails when enabled**.
+- **HEIC/HEIF images**: `pillow-heif` (with libheif, libde265 and x265) is gone. OCRmyPDF imports it in a
+  `try/except`, so everything else works; HEIC files are not consumed.
 - **flower** (`PAPERLESS_ENABLE_FLOWER`) is not started, and its package is gone. **MariaDB** (`PAPERLESS_DBENGINE=mariadb`)
   is refused at start: use PostgreSQL or SQLite.
 - The remote OCR parser (Azure AI) and everything else in the lock file stays.
@@ -73,8 +75,8 @@ digests, which carry their updates.
 
 | | image | size (MiB) | ready (s) | idle memory (MiB) |
 | --- | --- | ---: | ---: | ---: |
-| ours | `paperless-ngx:3.6.2-r1` | 977.2 | 15.60 | 471.0 |
-| upstream | `ghcr.io/paperless-ngx/paperless-ngx:3.6.2` | 2446.6 | 29.94 | 577.5 |
+| ours | `paperless-ngx:3.6.3-r2` | 1043.7 | 14.27 | 472.3 |
+| upstream | `ghcr.io/paperless-ngx/paperless-ngx:3.6.3` | 2738.3 | 27.25 | 578.1 |
 
 Gate `enforce`: better on size, time to ready and idle memory. The smoke test (read-only root, `--cap-drop ALL`, 99:100,
 PostgreSQL + Valkey) starts the image, consumes a scanned PDF through the consumer and celery worker with
@@ -85,7 +87,7 @@ PostgreSQL + Valkey) starts the image, consumes a scanned PDF through the consum
 ```yaml
 services:
   paperless:
-    image: ghcr.io/whallin/paperless-ngx:3.6.2-r1   # was ghcr.io/paperless-ngx/paperless-ngx:3.6.2
+    image: ghcr.io/whallin/paperless-ngx:3.6.3-r2   # was ghcr.io/paperless-ngx/paperless-ngx:3.6.3
     read_only: true
     user: "99:100"
     tmpfs: ["/tmp:uid=99,gid=100"]
