@@ -33,13 +33,13 @@ apt-get upgrade -y -qq --no-install-recommends
     supervisor vim 'vim-*' git git-man ncdu unzip wget curl procps apt-utils \
     perl 'perl-modules-*' 'libperl*' 'python3*' 'libpython3*' || :; } \
   | grep -Ev -- '-base$' | sort -u | tee /tmp/purge.list | xargs -r dpkg --purge --force-depends || :
+# PHP's CGI and debugger SAPIs: Octane runs the embedded SAPI inside frankenphp and artisan uses the CLI.
+rm -f /usr/local/bin/php-cgi /usr/local/bin/phpdbg
 # Sanitizer runtimes (only gcc and -dev packages link them) and perl-base, whose /usr/bin/perl nothing here runs.
-dpkg --purge --force-depends --force-essential perl-base libasan8 libtsan2 libhwasan0 liblsan0 libubsan1 || :
+dpkg --purge --force-depends --force-remove-essential perl-base libasan8 libtsan2 libhwasan0 liblsan0 libubsan1 || :
 wc -l < /tmp/purge.list
 for b in gcc make git supervisord vim curl perl php-cgi phpdbg; do if command -v "$b"; then exit 1; fi; done
 
-# PHP's CGI and debugger SAPIs: Octane runs the embedded SAPI inside frankenphp and artisan uses the CLI.
-rm -f /usr/local/bin/php-cgi /usr/local/bin/phpdbg
 # Nothing the purges and removals above left behind may dangle.
 find /usr /etc /var/lib/dpkg -xdev -xtype l -print -delete
 
