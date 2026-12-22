@@ -25,11 +25,11 @@ RUN python3 -m venv /opt/venv \
  && /opt/venv/bin/pip install -q --no-binary feedgen /changedetection_io-${VERSION}-py3-none-any.whl \
  && /opt/venv/bin/pip uninstall -q -y pytest pytest-flask pytest-mock pytest-xdist iniconfig execnet \
  # The LLM stack and the Selenium fetcher go, with what only they pulled in. changedetection.io's metadata lists
- # litellm and selenium as hard requirements and its lazy imports guard their absence, so drop those two lines
+ # litellm, selenium and pytest as hard requirements and its lazy imports guard their absence, so drop those lines
  # for pip check to pass.
  && /opt/venv/bin/pip uninstall -q -y litellm openai tiktoken tokenizers hf-xet huggingface-hub selenium trio trio-websocket \
       sortedcontainers websocket-client aiohttp boto3 cachetools fastuuid filelock fsspec h2 httpx httpx2 importlib_metadata jiter sniffio \
- && sed -i '/^Requires-Dist: \(litellm\|selenium\)/d' /opt/venv/lib/python3*/site-packages/changedetection_io-*.dist-info/METADATA \
+ && sed -i '/^Requires-Dist: \(litellm\|selenium\|pytest\)/d' /opt/venv/lib/python3*/site-packages/changedetection_io-*.dist-info/METADATA \
  && /opt/venv/bin/pip check \
  # pip itself goes too: its vendored metadata lists packages Trivy would report, and nothing installs at runtime.
  && /opt/venv/bin/pip uninstall -q -y pip \
