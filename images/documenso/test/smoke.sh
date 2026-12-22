@@ -3,7 +3,7 @@
 # from test/helpers.sh and a throwaway PKCS#12 certificate:
 #   1. native modules (skia-canvas, sharp, @napi-rs/canvas, @node-rs/bcrypt) load and draw in the final image
 #   2. migrations run (Prisma schema engine works), /api/health is ok and the p12 opens (/api/certificate-status)
-#   3. the web app answers at / and the database holds the migrated schema
+#   3. the login page is served (/ redirects to /signin) and the database holds the migrated schema
 #   4. `docker stop` ends the container promptly (SIGTERM)
 set -euo pipefail
 
@@ -54,7 +54,7 @@ health="$(curl -fsS --max-time 5 "http://127.0.0.1:$hp/api/health")"
 [[ "$health" == *'"status":"ok"'* ]] || { echo "$health" >&2; fail "health is not ok (database or certificate)"; }
 [[ "$(curl -fsS --max-time 5 "http://127.0.0.1:$hp/api/certificate-status")" == *'"isAvailable":true'* ]] || fail "certificate not available"
 page="$(curl -sS -L --max-time 10 -H 'Accept: text/html' -w '\nHTTP %{http_code} %{content_type} %{url_effective}' "http://127.0.0.1:$hp/")"
-grep -qi '<html' <<< "$page" || { echo "${page:0:600}" >&2; fail "web app not served"; }
+grep -qi "<html" <<< "$page" && grep -q "/signin" <<< "$page" || { echo "${page:0:600}" >&2; fail "login page not served"; }
 
 migrations="$(docker exec "smoke-documenso-db-$$" psql -qtA -U documenso -d documenso -c 'select count(*) from "_prisma_migrations" where finished_at is not null')"
 (( migrations >= 100 )) || fail "migrations did not run ($migrations applied)"
