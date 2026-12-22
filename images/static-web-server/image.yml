@@ -3,7 +3,7 @@ source: https://github.com/static-web-server/static-web-server
 licence: MIT OR Apache-2.0
 # renovate: datasource=github-releases depName=static-web-server/static-web-server extractVersion=^v(?<version>.+)$
 version: 2.44.4
-revision: 1
+revision: 2
 compare: joseluisq/static-web-server:{version}
 compare-port: 80
 gate: report

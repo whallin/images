@@ -6,7 +6,7 @@
 
 - **`gcr.io/distroless/static-debian13` instead of `scratch`.** Adds `/tmp`, zone data and a non-root user; still no shell, package manager or `curl`.
 - **Non-root.** UID/GID 65532 (upstream runs as root). `/beszel_data` is owned by it.
-- **Reproducible build.** `-trimpath`, empty build ID, `GOAMD64=v1`, symbol table kept for profiling. Web UI built with `npm ci` from upstream's lockfile. `linux/amd64` only.
+- **Reproducible build.** `-trimpath`, empty build ID, `GOAMD64=v3`, symbol table kept for profiling. Web UI built with `npm ci` from upstream's lockfile. `linux/amd64` only.
 - **Gate: `report`.** Upstream's `scratch` image is smaller and starts about as fast, because ours adds distroless's `/tmp`, zone data and non-root user.
 - **Same runtime as upstream:** `/beszel serve --http=0.0.0.0:8090`, data in `/beszel_data`.
 

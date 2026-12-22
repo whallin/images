@@ -25,7 +25,7 @@ RUN tar xzf /src.tgz --strip-components=1 \
  && flags="--build=$(dpkg-architecture --query DEB_BUILD_GNU_TYPE) --with-lg-page=12 --with-lg-hugepage=21" \
  && grep -F 'cd jemalloc && ./configure ' deps/Makefile \
  && sed -ri "s!cd jemalloc && ./configure !&$flags !" deps/Makefile \
- && export BUILD_TLS=yes BUILD_ZSTD=yes USE_FAST_FLOAT=yes \
+ && export BUILD_TLS=yes BUILD_ZSTD=yes USE_FAST_FLOAT=yes CFLAGS="-march=x86-64-v3 -mtune=alderlake" \
  && make -j"$(nproc)" all \
  && install -D src/valkey-server src/valkey-cli -t /out/usr/local/bin \
  && strip --strip-debug /out/usr/local/bin/* \

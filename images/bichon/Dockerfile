@@ -32,7 +32,7 @@ RUN --mount=type=cache,target=/pnpm-store pnpm install --frozen-lockfile \
 # ---- build: server, CLI and admin ----
 FROM ${RUST} AS build
 ARG BICHON_COMMIT
-ENV CARGO_HOME=/cargo RUSTFLAGS="-C force-frame-pointers=yes" CARGO_PROFILE_RELEASE_STRIP=debuginfo \
+ENV CARGO_HOME=/cargo RUSTFLAGS="-C force-frame-pointers=yes -C target-cpu=x86-64-v3" CARGO_PROFILE_RELEASE_STRIP=debuginfo \
     OPENSSL_STATIC=1 OPENSSL_NO_VENDOR=1
 RUN apk add --no-cache musl-dev make cmake perl openssl-dev openssl-libs-static pkgconf
 # build.rs also looks for pnpm; without it, it keeps the web/dist built above.

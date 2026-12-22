@@ -10,7 +10,7 @@ on distroless `cc-debian13`, with Debian's ffmpeg and the Intel VA-API driver. U
 
 - vertd publishes no tags or releases, so the source is pinned by commit (`build-args.COMMIT` in `image.yml`, fetched with
   `ADD git#<sha>`) and `version` is that commit's date (`2026.10.19`). Bump both together.
-- Built with `cargo build --release --locked`, LTO and one codegen unit, `strip = debuginfo`, frame pointers kept for eBPF profiling.
+- Built with `cargo build --release --locked`, LTO and one codegen unit, `strip = debuginfo`, frame pointers kept for eBPF profiling, `target-cpu=x86-64-v3` (needs AVX2).
 - Runtime is `distroless/cc-debian13` (non-root UID 65532, no shell, no curl, no apt). ffmpeg and ffprobe are Debian trixie's
   (7.1.x, the same full-codec build apt gives upstream) copied with their shared-library closure (`ldd`, about 200 libraries)
   minus what the base already has (glibc, libssl3, libstdc++). The iHD VA-API driver (`intel-media-va-driver`) and its

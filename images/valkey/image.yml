@@ -3,7 +3,7 @@ source: https://github.com/valkey-io/valkey
 licence: BSD-3-Clause
 # renovate: datasource=github-releases depName=valkey-io/valkey
 version: 9.2.2
-revision: 1
+revision: 2
 compare: valkey/valkey:{version}
 platforms: [linux/amd64]
 smoke:

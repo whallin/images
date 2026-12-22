@@ -3,7 +3,7 @@ source: https://github.com/VERT-sh/vertd
 licence: GPL-3.0-only
 # vertd has no tags or releases: version is the pinned commit's date, COMMIT the full SHA (bump both together).
 version: 2026.10.19
-revision: 1
+revision: 2
 compare: ghcr.io/vert-sh/vertd:latest
 gate: enforce
 build-args:

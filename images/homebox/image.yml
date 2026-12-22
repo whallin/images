@@ -3,7 +3,7 @@ source: https://github.com/sysadminsmedia/homebox
 licence: AGPL-3.0-only
 # renovate: datasource=github-releases depName=sysadminsmedia/homebox extractVersion=^v(?<version>.+)$
 version: 0.27.1
-revision: 1
+revision: 2
 compare: ghcr.io/sysadminsmedia/homebox:{version}
 compare-port: 7745
 gate: enforce

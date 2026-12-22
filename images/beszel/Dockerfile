@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund \
 FROM --platform=$BUILDPLATFORM ${GOLANG} AS build
 ARG TARGETARCH
 ARG XNET_VERSION
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local
 COPY --from=web /src /src
 WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod go get golang.org/x/net@${XNET_VERSION} && go mod tidy && go mod download

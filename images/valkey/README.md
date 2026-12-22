@@ -9,7 +9,7 @@ same major (9) at the latest stable release.
 - Same build as valkey-io/valkey-container: `BUILD_TLS=yes`, static zstd, fast_float, bundled jemalloc
   (configured as Debian does), protected mode off by default (patched in `config.c`, so it holds
   without a config file), Lua built in. TLS uses the base's libssl3 (same OpenSSL 3.5 series as the build stage).
-- Symbols kept (`strip --strip-debug`), frame pointers on.
+- Symbols kept (`strip --strip-debug`), frame pointers on. Built with `-march=x86-64-v3` (needs AVX2).
 - Runs as uid/gid 999 directly. No `docker-entrypoint.sh`, so no chown of `/data` and no privilege drop.
 - `/data` is created in the image owned by 999:999, so a new named volume or anonymous volume inherits that.
 - Default command and defaults are upstream's: `valkey-server` with no config file (RDB snapshots on the

@@ -32,7 +32,7 @@ ARG TARGETARCH
 ARG XNET_VERSION=v0.65.0
 # renovate: datasource=go depName=github.com/klauspost/compress
 ARG COMPRESS_VERSION=v1.21.0
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local
 ADD --checksum=sha256:c36f93446c1f3dad71d1f743296061c1a502bfecc139bf96b9dda8eeb6aa50fc https://github.com/opencloud-eu/opencloud/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 # Web UI release assets: upstream's WEB_ASSETS_VERSION (services/web/Makefile) for this version.
 ADD --checksum=sha256:d89751305cb9703c158f4fc30a00fb8e0a71872768039e2339cf8ce82211b334 https://github.com/opencloud-eu/web/releases/download/v9.0.0/web.tar.gz /web.tgz

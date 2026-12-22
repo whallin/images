@@ -3,7 +3,7 @@ source: https://github.com/AdguardTeam/AdGuardHome
 licence: GPL-3.0-only
 # renovate: datasource=github-releases depName=AdguardTeam/AdGuardHome extractVersion=^v(?<version>.+)$
 version: 1.0.2
-revision: 1
+revision: 2
 compare: adguard/adguardhome:v{version}
 platforms: [linux/amd64]
 smoke:

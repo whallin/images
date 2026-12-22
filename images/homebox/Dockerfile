@@ -39,7 +39,7 @@ ARG HOMEBOX_COMMIT=1fd28822634a3d5935c002d569559ef46530d4a0
 ARG GOJOSE_VERSION=v4.1.9
 # renovate: datasource=go depName=golang.org/x/net
 ARG XNET_VERSION=v0.65.0
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local
 WORKDIR /src/backend
 COPY --from=src /src/backend ./
 RUN --mount=type=cache,target=/go/pkg/mod \
