@@ -1,0 +1,19 @@
+description: Documenso (document signing) built from the release tag on distroless Node, no shell, npm or apk
+source: https://github.com/documenso/documenso
+licence: AGPL-3.0-only AND LicenseRef-Documenso-Commercial
+# renovate: datasource=github-releases depName=documenso/documenso extractVersion=^v(?<version>.+)$
+version: 2.23.1
+revision: 1
+compare: documenso/documenso:v{version}
+compare-port: 3000
+gate: enforce
+platforms: [linux/amd64]
+smoke:
+  port: 3000
+  path: /api/health
+  timeout: 120
+  env:
+    NEXT_PUBLIC_WEBAPP_URL: http://localhost:3000
+    NEXTAUTH_SECRET: smoke-test-secret-0123456789abcdef
+    NEXT_PRIVATE_ENCRYPTION_KEY: smoke-test-key-0123456789abcdef
+    NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY: smoke-test-key2-0123456789abcdef
