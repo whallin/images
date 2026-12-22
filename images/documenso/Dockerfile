@@ -68,6 +68,8 @@ COPY --from=build /app/packages/prisma/schema.prisma ./packages/prisma/schema.pr
 COPY --from=build /app/packages/prisma/migrations ./packages/prisma/migrations
 COPY --from=build /app/apps/remix/build ./apps/remix/build
 COPY --from=build /app/apps/remix/public ./apps/remix/public
+# The license check writes its cache file beside the app, on the read-only root: point it at the /tmp tmpfs.
+RUN ln -s /tmp/.documenso-license.json apps/remix/.documenso-license.json
 # Only the client generator: the schema's other generators (kysely, zod, json types) are dev dependencies.
 RUN --mount=type=cache,target=/root/.npm \
     node_modules/.bin/prisma generate --schema ./packages/prisma/schema.prisma --generator client \
