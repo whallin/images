@@ -9,7 +9,7 @@
 #   /static-web-server   (config /etc/static-web-server/config.toml, root /public)
 FROM rust:1.100.1-alpine3.24@sha256:32e43b6a08f287871bc66c9ef95d5e0f6cb5e0db05a6aad97f35c3fea831a0e7 AS build
 ARG VERSION
-ENV CARGO_HOME=/cargo RUSTFLAGS="-C force-frame-pointers=yes" CARGO_PROFILE_RELEASE_STRIP=debuginfo
+ENV CARGO_HOME=/cargo RUSTFLAGS="-C force-frame-pointers=yes -C target-cpu=x86-64-v3" CARGO_PROFILE_RELEASE_STRIP=debuginfo
 RUN apk add --no-cache musl-dev patch
 ADD --checksum=sha256:69b3532a808a6c06b0c0c83a17f0b810cc6a74c1da8d1ab3c3012399ccc424c6 https://github.com/static-web-server/static-web-server/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 WORKDIR /src

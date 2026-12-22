@@ -6,7 +6,7 @@
 
 - **Static musl binaries on `gcr.io/distroless/static-debian13`** instead of Ubuntu 24.04. No shell, package manager, `curl` or `tini`; `bichon-cli` and `bichon-admin` are in `/usr/bin` and run with `docker exec <container> bichon-admin ...`.
 - **Non-root.** UID/GID 65532, `BICHON_ROOT_DIR=/data` (upstream's example passes `--user 1000:1000`). `/data` is owned by it.
-- **Release build as upstream** (embedded WebUI, jemalloc, fat LTO) but with symbol tables and frame pointers kept for profiling. `linux/amd64` only.
+- **Release build as upstream** (embedded WebUI, jemalloc, fat LTO) but with symbol tables and frame pointers kept for profiling. Built with `target-cpu=x86-64-v3` (needs AVX2). `linux/amd64` only.
 - **Licence notices** in `/usr/share/licenses/bichon`.
 
 ## Left out

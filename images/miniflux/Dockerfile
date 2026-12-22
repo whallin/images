@@ -13,7 +13,7 @@ ARG MINIFLUX_COMMIT=a5ff7e7430ac37b1586fc1497ce640cf74ac258c
 # go.mod is past this.
 # renovate: datasource=go depName=golang.org/x/net
 ARG XNET_VERSION=v0.64.0
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local
 ADD --checksum=sha256:b1d3d1d800402cfe2d9d2d20a037d6c7ff16301f747c0a117f3f12008d71eefc https://github.com/miniflux/v2/archive/refs/tags/${VERSION}.tar.gz /src.tgz
 WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=1

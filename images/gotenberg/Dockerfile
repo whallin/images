@@ -14,7 +14,7 @@ ARG PDFCPU_VERSION=v0.16.3
 # go.mod is past this.
 # renovate: datasource=go depName=golang.org/x/net
 ARG XNET_VERSION=v0.64.0
-ENV CGO_ENABLED=0 GOARCH=$TARGETARCH
+ENV CGO_ENABLED=0 GOARCH=$TARGETARCH GOAMD64=v3
 ADD --checksum=sha256:0b231f8faea9f8dbf7616237ab6f359045950f30a2add7d11de05ecbbb33bfa4 https://github.com/gotenberg/gotenberg/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 ADD --checksum=sha256:4864561bb99633c06f917eae780eccbc98b3ede259b4a774e699a893eff2a56e https://github.com/pdfcpu/pdfcpu/archive/refs/tags/${PDFCPU_VERSION}.tar.gz /pdfcpu.tgz
 WORKDIR /src

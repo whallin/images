@@ -21,7 +21,7 @@ FROM ${CC} AS base
 FROM ${RUST} AS build
 ARG SOURCE_DATE_EPOCH
 ENV CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_STRIP=debuginfo \
-    RUSTFLAGS="-C force-frame-pointers=yes --remap-path-prefix=/build=/src"
+    RUSTFLAGS="-C force-frame-pointers=yes -C target-cpu=x86-64-v3 --remap-path-prefix=/build=/src"
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
  && apt-get update \

@@ -7,7 +7,7 @@ HAProxy 3.4.10 built from the official source tarball on `gcr.io/distroless/cc-d
 
 - Built like docker-library/haproxy: `TARGET=linux-glibc`, OpenSSL (the base's libssl3, 3.5 series), PCRE2
   with JIT, Prometheus exporter (`USE_PROMEX`), `getaddrinfo`, pthread emulation. Symbols kept, frame
-  pointers on.
+  pointers on. Built for x86-64-v3 (needs AVX2).
 - Runs as uid/gid 99 directly: no shell, no entrypoint script, no s6, no package manager.
 - `-W -db -f /usr/local/etc/haproxy/haproxy.cfg` is the default command: master-worker mode in the
   foreground. The config path is the same as upstream's (`/usr/local/etc/haproxy/haproxy.cfg`).

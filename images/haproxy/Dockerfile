@@ -18,7 +18,7 @@ SHELL ["/bin/bash", "-c"]
 # DEBUG_CFLAGS replaces the default -g, so keep it. No strip: install-bin copies the binary as built.
 RUN tar xzf /src.tgz --strip-components=1 \
  && opts=(TARGET=linux-glibc USE_GETADDRINFO=1 USE_OPENSSL=1 USE_PCRE2=1 USE_PCRE2_JIT=1 \
-      USE_PROMEX=1 USE_PTHREAD_EMULATION=1 "DEBUG_CFLAGS=-g -fno-omit-frame-pointer") \
+      USE_PROMEX=1 USE_PTHREAD_EMULATION=1 "DEBUG_CFLAGS=-g -fno-omit-frame-pointer" "CPU_CFLAGS=-march=x86-64-v3 -mtune=alderlake") \
  && make -j"$(nproc)" all "${opts[@]}" \
  && make install-bin DESTDIR=/out "${opts[@]}" \
  && cp /out/usr/local/sbin/haproxy /out/usr/local/sbin/haproxy-bind \

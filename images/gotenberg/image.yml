@@ -3,7 +3,7 @@ source: https://github.com/gotenberg/gotenberg
 licence: MIT
 # renovate: datasource=github-releases depName=gotenberg/gotenberg extractVersion=^v(?<version>8\..+)$
 version: 8.40.0
-revision: 1
+revision: 2
 compare: gotenberg/gotenberg:{version}
 compare-port: 3000
 platforms: [linux/amd64]

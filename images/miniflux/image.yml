@@ -3,7 +3,7 @@ source: https://github.com/miniflux/v2
 licence: Apache-2.0
 # renovate: datasource=github-releases depName=miniflux/v2
 version: 2.3.6
-revision: 1
+revision: 2
 compare: ghcr.io/miniflux/miniflux:{version}-distroless
 gate: enforce
 platforms: [linux/amd64]

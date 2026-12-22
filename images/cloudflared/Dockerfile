@@ -8,7 +8,7 @@
 FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
 ARG VERSION
 ARG TARGETARCH
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOFIPS140=off GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOFIPS140=off GOTOOLCHAIN=local
 ADD --checksum=sha256:e3d378cd68010c3f911b9ca33b3b3ea434de21ad5b0863ed5ceecaa311247a4a https://github.com/cloudflare/cloudflared/archive/refs/tags/${VERSION}.tar.gz /src.tgz
 WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=1 \

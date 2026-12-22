@@ -7,7 +7,7 @@ FROM vaultwarden/web-vault:v2026.11.5@sha256:a13b0237bd87c1bc141f4e6e13d9edd9cd2
 FROM rust:1.100.1-alpine3.24@sha256:32e43b6a08f287871bc66c9ef95d5e0f6cb5e0db05a6aad97f35c3fea831a0e7 AS build
 ARG VERSION
 ENV CARGO_HOME=/cargo OPENSSL_STATIC=1 OPENSSL_NO_VENDOR=1 \
-    RUSTFLAGS="-C force-frame-pointers=yes" \
+    RUSTFLAGS="-C force-frame-pointers=yes -C target-cpu=x86-64-v3" \
     VW_VERSION=${VERSION} RUSTUP_TOOLCHAIN=1.100.1
 RUN apk add --no-cache musl-dev openssl-dev openssl-libs-static pkgconf
 ADD https://github.com/dani-garcia/vaultwarden.git#${VERSION} /src

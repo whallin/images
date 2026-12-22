@@ -17,7 +17,7 @@ ARG COMPRESS_VERSION=v1.21.0
 ARG XIMAGE_VERSION=v0.49.0
 # renovate: datasource=go depName=golang.org/x/net
 ARG XNET_VERSION=v0.65.0
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local
 ADD --checksum=sha256:31f14f397188e3d1ffcc8917f0d249572ae5fffb99fe7121d122a90adfb65931 https://github.com/TwiN/gatus/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=1

@@ -18,7 +18,7 @@ ARG VERSION
 ARG SRC_SHA256
 ARG TARGETARCH
 ARG XNET_VERSION
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local
 ADD --checksum=sha256:${SRC_SHA256} https://github.com/henrygd/beszel/archive/refs/tags/v${VERSION}.tar.gz /src.tgz
 WORKDIR /src
 RUN tar xzf /src.tgz --strip-components=1

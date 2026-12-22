@@ -3,7 +3,7 @@ source: https://github.com/TwiN/gatus
 licence: Apache-2.0
 # renovate: datasource=github-releases depName=TwiN/gatus extractVersion=^v(?<version>.+)$
 version: 5.38.0
-revision: 1
+revision: 2
 compare: twinproduction/gatus:v{version}
 gate: report
 platforms: [linux/amd64]

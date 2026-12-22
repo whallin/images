@@ -10,7 +10,7 @@ Cloudflare Tunnel client built from the release source tarball on `scratch`. Ups
 - Built as upstream's container build does: `main.Version`, `main.BuildTime` (from `RELEASE_NOTES` mtime), `metrics.Runtime=virtual`
   (metrics bind 0.0.0.0), `GOFIPS140=off`, and upstream's Go 1.27.5 `crypto/tls` patch (issue 1827) applied to the builder toolchain.
 - `-trimpath -buildid=` for reproducibility. Symbols kept (`-w` only, no `-s`) for eBPF profiling, as the repo standard requires;
-  stripping `-s` would save about 1 MiB and was rejected for that reason. `GOAMD64=v1` (no microarchitecture requirement). UPX not used.
+  stripping `-s` would save about 1 MiB and was rejected for that reason. `GOAMD64=v3` (needs AVX2). UPX not used.
 - Same entrypoint, command, user, `NO_AUTOUPDATE=true` and binary path (`/usr/local/bin/cloudflared`) as upstream.
 - Renovate bumps `version`; the `ADD --checksum` in the Dockerfile (source tarball sha256) and the Go patch name must be updated with it.
 

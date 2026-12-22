@@ -6,7 +6,7 @@
 
 - **`gcr.io/distroless/static-debian13` instead of `scratch`.** Adds `/tmp`, zone data and a non-root user; still no shell, package manager or `curl`.
 - **Non-root.** UID/GID 65532 (upstream runs as root). `/config` is owned by it.
-- **Reproducible build.** CGO off (as upstream), `-trimpath`, empty build ID, `GOAMD64=v1`, symbol table kept for profiling. `linux/amd64` only.
+- **Reproducible build.** CGO off (as upstream), `-trimpath`, empty build ID, `GOAMD64=v3`, symbol table kept for profiling. `linux/amd64` only.
 - **Placeholder config.** `/config/config.yaml` only checks Gatus's own `/health` (memory storage) instead of upstream's example endpoints; mount your own over it.
 - **Gate: `report`.** Upstream's `scratch` image has no extra files, so ours may not beat it on every metric.
 - **Same runtime as upstream:** `/gatus`, `GATUS_CONFIG_PATH=/config/config.yaml`, web port 8080.

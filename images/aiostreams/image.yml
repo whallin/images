@@ -3,7 +3,7 @@ source: https://github.com/Viren070/AIOStreams
 licence: AGPL-3.0-only
 # renovate: datasource=github-releases depName=Viren070/AIOStreams extractVersion=^v(?<version>.+)$
 version: 2.39.2
-revision: 1
+revision: 2
 compare: ghcr.io/viren070/aiostreams:v{version}
 gate: enforce
 platforms: [linux/amd64]

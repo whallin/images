@@ -7,7 +7,7 @@
 - **SQLite only.** Built with `--features sqlite,enable_mimalloc`, without the MySQL and PostgreSQL client libraries. An upstream deployment on MySQL/PostgreSQL cannot use this image.
 - **Single static musl binary on `scratch`.** No shell, package manager, `curl` or libc (`docker exec` into a shell is unavailable).
 - **`mimalloc` allocator** for lower idle memory than musl's default allocator.
-- **Profiling-ready release build.** Upstream's release profile (`opt-level 3`, fat LTO, one codegen unit) with frame pointers and symbols kept.
+- **Profiling-ready release build.** Upstream's release profile (`opt-level 3`, fat LTO, one codegen unit) with frame pointers and symbols kept, built with `target-cpu=x86-64-v3` (needs AVX2).
 - **Web vault without source maps** (`*.map` removed, about half its size).
 - **Non-root on port 8080.** UID/GID `1000`, `ROCKET_PORT=8080`. `linux/amd64` only.
 

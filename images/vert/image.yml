@@ -3,7 +3,7 @@ source: https://github.com/VERT-sh/VERT
 licence: AGPL-3.0-only
 # VERT has no tags or releases: version is the pinned commit's date, COMMIT the full SHA (bump both together).
 version: 2026.11.26
-revision: 2
+revision: 3
 compare: ghcr.io/vert-sh/vert:latest
 compare-port: 80
 gate: enforce

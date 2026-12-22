@@ -42,7 +42,7 @@ RUN bun run build \
 # ---- server: static Go binary ----
 FROM --platform=$BUILDPLATFORM ${GO} AS server
 ARG TARGETARCH
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 WORKDIR /server
 COPY server/ ./
 RUN --mount=type=cache,target=/root/.cache/go-build \

@@ -3,7 +3,7 @@ source: https://github.com/haproxy/haproxy
 licence: GPL-2.0-or-later
 # renovate: datasource=docker depName=haproxy versioning=semver
 version: 3.4.10
-revision: 2
+revision: 3
 compare: haproxytech/haproxy:alpine-s6-{version}
 compare-port: none # upstream's default config answers 503, and running it hung three CI and publish runs
 platforms: [linux/amd64]

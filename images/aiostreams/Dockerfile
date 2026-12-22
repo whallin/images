@@ -94,7 +94,7 @@ WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     tar -xzf /src.tgz --strip-components=1 \
  && go get golang.org/x/net@v0.65.0 github.com/klauspost/compress@v1.21.0 \
- && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
+ && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v3 go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
       -o /out/impersonate ./cmd/impersonate
 
 # ---- engine: the Rust release binary (glibc, so the preloaded mimalloc applies) ----
