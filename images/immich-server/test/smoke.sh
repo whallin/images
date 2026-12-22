@@ -38,4 +38,26 @@ const { exiftool } = require("/usr/src/app/server/node_modules/exiftool-vendored
 })().catch((e) => { console.error(e); process.exit(1); });
 '
 
+# The legacy Intel OpenCL/IGC stack, i965/radeonsi VA-API and Mesa Intel/Radeon Vulkan are pruned; the current
+# OpenCL stack (ICD, IGC 2, opencl-clang 2) and iHD stay, and no ICD manifest may point at a pruned library.
+docker run --rm --entrypoint node "$ref" -e '
+const fs = require("fs");
+const jf = "/usr/lib/jellyfin-ffmpeg", gone = [
+  "/etc/OpenCL/vendors/intel_legacy1.icd", "/usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl_legacy1.so",
+  "/usr/local/lib/libigc.so.1", "/usr/local/lib/libigdfcl.so.1", "/usr/local/lib/libopencl-clang.so.14",
+  jf + "/lib/dri/i965_drv_video.so", jf + "/lib/dri/radeonsi_drv_video.so",
+  jf + "/lib/libvulkan_intel.so", jf + "/lib/libvulkan_radeon.so", jf + "/share/vulkan/icd.d",
+];
+const kept = [
+  "/etc/OpenCL/vendors/intel.icd", "/usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl.so", "/usr/local/lib/libigc.so.2",
+  "/usr/local/lib/libigdfcl.so.2", "/usr/local/lib/libopencl-clang2.so.22.1", jf + "/lib/dri/iHD_drv_video.so",
+];
+for (const f of gone) if (fs.existsSync(f)) throw new Error("not pruned: " + f);
+for (const f of kept) if (!fs.existsSync(f)) throw new Error("missing: " + f);
+for (const f of fs.readdirSync("/etc/OpenCL/vendors")) {
+  const lib = fs.readFileSync("/etc/OpenCL/vendors/" + f, "utf8").trim();
+  if (!fs.existsSync(lib)) throw new Error(f + " points at missing " + lib);
+}
+'
+
 echo "custom smoke checks passed"

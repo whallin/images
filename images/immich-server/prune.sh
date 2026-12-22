@@ -77,6 +77,24 @@ rm -f start.sh get-cpus.sh immich-dev immich-healthcheck immich-admin
 ln -s start.mjs immich-admin
 ln -s healthcheck.mjs immich-healthcheck
 
+# Legacy Intel compute stack (pre-Gen12 OpenCL: IGC 1.x, opencl-clang 14, compute-runtime legacy1), the i965 and
+# radeonsi VA-API drivers and the Mesa Intel/Radeon Vulkan drivers with their ICD manifests. Kept: the current
+# libigdrcl/IGC 2 (OpenCL tonemapping) and iHD (QSV/VA-API).
+rm -rf /etc/OpenCL/vendors/intel_legacy1.icd /usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl_legacy1.so \
+  /usr/lib/x86_64-linux-gnu/libocloc_legacy1.so /usr/local/lib/igc \
+  /usr/local/lib/libiga64.so /usr/local/lib/libiga64.so.1* /usr/local/lib/libigc.so /usr/local/lib/libigc.so.1* \
+  /usr/local/lib/libigdfcl.so /usr/local/lib/libigdfcl.so.1* /usr/local/lib/libopencl-clang.so /usr/local/lib/libopencl-clang.so.14 \
+  /usr/lib/jellyfin-ffmpeg/lib/dri/{i965,radeonsi}_drv_video.so \
+  /usr/lib/jellyfin-ffmpeg/lib/libvulkan_{intel,radeon}.so /usr/lib/jellyfin-ffmpeg/share/vulkan
+ldconfig
+
+# The kept OpenCL stack must still resolve without them.
+for f in /usr/lib/x86_64-linux-gnu/intel-opencl/libigdrcl.so /usr/local/lib/libigc.so.2 /usr/local/lib/libigdfcl.so.2 \
+  /usr/local/lib/libopencl-clang2.so.22.1 /usr/lib/jellyfin-ffmpeg/lib/dri/iHD_drv_video.so; do
+  [[ -e $f ]] || { echo "missing $f" >&2; exit 1; }
+  if ldd "$f" | grep 'not found' >&2; then echo "unresolved libraries in $f" >&2; exit 1; fi
+done
+
 # Every kept binary and library must resolve (ldd needs the shell, so this runs before it is removed).
 missing=""
 while IFS= read -r -d '' f; do
@@ -94,7 +112,7 @@ chown 1000:1000 /data
 chmod 1777 /tmp
 
 # dpkg metadata (kept so scanners can read it) lists no package whose files are all gone.
-gone='^(apt|libapt-pkg7.0|bash|dash|coreutils|debianutils|diffutils|findutils|grep|sed|tar|wget|util-linux|login|passwd|mount|dpkg|bsdutils|hostname|ncurses-bin|sysvinit-utils|init-system-helpers)$'
+gone='^(apt|libapt-pkg7.0|bash|dash|coreutils|debianutils|diffutils|findutils|grep|sed|tar|wget|util-linux|login|passwd|mount|dpkg|bsdutils|hostname|ncurses-bin|sysvinit-utils|init-system-helpers|intel-igc-core|intel-igc-opencl|intel-opencl-icd-legacy1)$'
 node -e '
 const fs = require("fs");
 const gone = new RegExp(process.argv[1]);
