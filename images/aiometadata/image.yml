@@ -3,7 +3,7 @@ source: https://github.com/cedya77/aiometadata
 licence: AGPL-3.0-or-later AND FSL-1.1-ALv2
 # renovate: datasource=github-releases depName=cedya77/aiometadata extractVersion=^v(?<version>.+)$
 version: 4.3.2
-revision: 1
+revision: 2
 compare: ghcr.io/cedya77/aiometadata:{version}
 compare-port: 3232
 gate: enforce
