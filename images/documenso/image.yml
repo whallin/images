@@ -3,7 +3,7 @@ source: https://github.com/documenso/documenso
 licence: AGPL-3.0-only AND LicenseRef-Documenso-Commercial
 # renovate: datasource=github-releases depName=documenso/documenso extractVersion=^v(?<version>.+)$
 version: 2.23.1
-revision: 1
+revision: 2
 compare: documenso/documenso:v{version}
 compare-port: 3000
 gate: enforce

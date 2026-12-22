@@ -43,6 +43,12 @@ RUN --mount=type=cache,target=/root/.npm \
     npm ci --no-audit --no-fund --loglevel=error
 COPY --from=prune /app/out/full/ ./
 COPY --from=src /turbo.json ./turbo.json
+# Cloudflare Access one-time PIN and passkey logins send no `name` claim, and upstream rejects OIDC sign-in
+# without one. Fall back to the email's local part; the user can rename themselves in settings.
+RUN f=packages/auth/server/lib/utils/handle-oauth-callback-url.ts \
+ && grep -q 'const name = claims.name;' "$f" \
+ && sed -i "s/const name = claims.name;/const name = typeof claims.name === 'string' \&\& claims.name.trim() ? claims.name : typeof claims.email === 'string' ? claims.email.split('@')[0] : undefined;/" "$f" \
+ && grep -q "claims.email.split('@')\[0\]" "$f"
 RUN NODE_OPTIONS=--max-old-space-size=8192 npx turbo run build --filter=@documenso/remix... \
  && find apps/remix/build -name '*.map' -delete
 
