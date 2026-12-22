@@ -11,7 +11,7 @@
 # Port 3333, health: GET /api/v1/health (checked from outside).
 ARG BASE=gcr.io/distroless/nodejs22-debian13@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533
 
-FROM ghostfolio/ghostfolio:3.107.0@sha256:fc0a45c54384b939a16eb570e18322e9266fdc398ec3e46d664ccdd6c0d0c54d AS upstream
+FROM ghostfolio/ghostfolio:3.108.0@sha256:00693f77fe5490b73242bf02db8ef12ef8afa13fafe9b72053f0445238afc46e AS upstream
 
 # ---- prune: the API's runtime closure of node_modules (see prune.mjs) plus the Prisma CLI, and the
 # files a running server never reads ----
@@ -63,8 +63,13 @@ node /tmp/patch.mjs
 node /tmp/verify.mjs
 # Tarball members can be mode 0600; the server runs as another uid.
 chmod -R u=rwX,go=rX /ghostfolio/apps
-# The Prisma CLI loads @prisma/studio-core (and likely @prisma/dev) eagerly, so they stay. Query compilers of
-# other databases are never loaded.
+# The Prisma CLI requires @prisma/studio-core/data/* and @prisma/dev/internal/state at load time (every command,
+# `migrate deploy` included), so those two packages stay; what they and the CLI never load for a migration goes:
+# studio's React UI (dist/ui, only for `prisma studio`) with its elkjs, PGlite (@prisma/dev's database for
+# `prisma dev`), effect's TypeScript sources (effect/dist is what runs) and upstream's Storybook build.
+# Query compilers of other databases are never loaded.
+rm -rf node_modules/@prisma/studio-core/dist/ui node_modules/elkjs node_modules/@electric-sql node_modules/effect/src \
+  /ghostfolio/apps/client/development/storybook
 find node_modules/@prisma/client/runtime -type f \( -name '*.sqlite.*' -o -name '*.mysql.*' -o -name '*.sqlserver.*' \
   -o -name '*.cockroachdb.*' \) -delete
 find node_modules/prisma/build -type f \( -name 'query_compiler_*sqlite*' -o -name 'query_compiler_*mysql*' \
@@ -75,6 +80,8 @@ rm -f main.js.map
 du -sk /ghostfolio/apps/* /ghostfolio/apps/api/node_modules | sed 's/^/after (KiB): /'
 du -k -d1 node_modules | sort -rn | head -30
 du -k -d2 node_modules/@prisma | sort -rn | head -12
+# The modules the CLI requires at load time must still resolve, or the build fails.
+node -e 'for (const m of ["@prisma/studio-core/data/bff", "@prisma/studio-core/data/mysql2", "@prisma/studio-core/data/node-sqlite", "@prisma/studio-core/data/postgresjs", "@prisma/dev/internal/state"]) require(m)'
 find node_modules/@prisma/engines node_modules/prisma node_modules/.prisma -maxdepth 2 | head -40
 find node_modules -name '*.node' -o -name 'schema-engine*' -o -name 'libquery*' | head -20
 PRUNE
