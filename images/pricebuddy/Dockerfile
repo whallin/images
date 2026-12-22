@@ -35,7 +35,8 @@ RUN set -eux; \
 # ---- supervisor: static Go binary ----
 FROM --platform=$BUILDPLATFORM ${GO} AS supervisor
 ARG TARGETARCH
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
+# x86-64-v3 (AVX2): this image only runs on a CPU that has it.
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 WORKDIR /src
 COPY supervisor/ ./
 RUN --mount=type=cache,target=/root/.cache/go-build \
@@ -64,17 +65,29 @@ command -v pgrep
 # Remove build and admin packages through dpkg so the package database (which Trivy reads) matches the files.
 # gcc-*-base and friends stay: libgcc-s1 and libstdc++6 depend on them.
 { dpkg-query -W -f='${Package}\n' '*-dev' 'gcc*' 'g++*' 'cpp*' 'binutils*' 'libbinutils' 'libctf*' 'libgprofng0' \
+    libasan8 libtsan2 libubsan1 liblsan0 libhwasan0 libitm1 libcc1-0 \
     make autoconf automake m4 re2c 'pkgconf*' file dpkg-dev libdpkg-perl patch \
     cron supervisor nano less netcat-traditional 'mariadb-*' 'default-mysql-*' zip unzip \
     perl 'perl-modules-*' 'libperl*' 'python3*' 'libpython3*' || :; } \
   | grep -Ev -- '-base$' | sort -u | tee /tmp/purge.list | xargs -r dpkg --purge --force-depends || :
 wc -l < /tmp/purge.list
+if ls /usr/lib/gcc/*/*/lib*san.so* /usr/lib/*-linux-gnu/lib*san.so* 2> /dev/null | grep .; then exit 1; fi
 for b in gcc make cron supervisord; do if command -v "$b"; then exit 1; fi; done
 
 # PHP extension: phpredis, built above against this PHP.
 mv /tmp/redis.so "$(php -n -r 'echo ini_get("extension_dir");')/redis.so"
 mv /tmp/docker-php-ext-redis.ini /usr/local/etc/php/conf.d/docker-php-ext-redis.ini
 php -m | grep -x redis
+
+# Opcache for Apache's PHP only (CLI keeps it off): the app files never change at run time, so skip stat calls.
+# No JIT: little gain for Laravel and one more thing to crash.
+cat > /usr/local/etc/php/conf.d/zz-pricebuddy-opcache.ini <<'OPCACHE'
+opcache.enable=1
+opcache.validate_timestamps=0
+opcache.memory_consumption=192
+opcache.interned_strings_buffer=16
+opcache.max_accelerated_files=20000
+OPCACHE
 
 # Apache: :8080, one logger per stream, no default site, runtime state under /tmp, run as the container's uid.
 sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf
