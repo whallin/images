@@ -1,17 +1,18 @@
 # syntax=docker/dockerfile:1
-# Immich's database image (ghcr.io/immich-app/postgres: PostgreSQL + VectorChord + pgvector) on a
-# pruned Debian bookworm root. Bookworm, not trixie, because the existing clusters use libc
-# collations (en_US.utf8) created by upstream's bookworm image: the glibc must stay 2.36.
+# Immich's database image (ghcr.io/immich-app/postgres: PostgreSQL + VectorChord + pgvector) for
+# PostgreSQL 19 on a pruned Debian trixie root. Trixie, like upstream's pgvector base image and the
+# postgres19 image: a PostgreSQL 19 cluster is created by a dump/restore, so the glibc of the
+# 18 image's bookworm root (2.36) does not have to be kept.
 # PostgreSQL, pgvector and the libraries come from the PostgreSQL project's apt repository, VectorChord
-# from its release .deb (checksummed). Not in the image: gosu, JIT (postgresql-<major>-jit, LLVM),
-# perl, python, postgresql-common, systemd, apt/dpkg tools, docs, and locales other than C.utf8 and
+# from the pgsty/vchord release .deb (checksummed). Not in the image: gosu, JIT (postgresql-<major>-jit,
+# LLVM), perl, python, postgresql-common, systemd, apt/dpkg tools, docs, and locales other than C.utf8 and
 # en_US.utf8. A shell stays: the entrypoint is bash. The packages are unpacked with dpkg instead of
 # apt, so postgresql-common's perl/systemd/locales dependencies never come in, and
 # /var/lib/dpkg/status still lists everything for scanners. The final stage is one copy of the
 # finished root filesystem.
 
 # The repository's signing key, fetched on its own so gnupg stays out of the package build.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS key
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS key
 RUN --mount=type=cache,target=/var/cache/apt,id=immich-postgres-apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,id=immich-postgres-lists,sharing=locked <<'EOT'
 #!/usr/bin/env bash
@@ -33,10 +34,10 @@ ARG PG_MAJOR
 ARG VECTORCHORD_VERSION
 ARG VECTORCHORD_SHA256
 ADD --checksum=sha256:${VECTORCHORD_SHA256} \
-  https://github.com/tensorchord/VectorChord/releases/download/${VECTORCHORD_VERSION}/postgresql-${PG_MAJOR}-vchord_${VECTORCHORD_VERSION}-1_amd64.deb \
+  https://github.com/pgsty/vchord/releases/download/${VECTORCHORD_VERSION}/postgresql-${PG_MAJOR}-vchord_${VECTORCHORD_VERSION}-1_amd64.deb \
   /vchord.deb
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS debs
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS debs
 ARG PG_MAJOR
 ARG PGVECTOR_VERSION
 COPY --from=key /pgdg.gpg /etc/apt/keyrings/pgdg.gpg
@@ -50,9 +51,8 @@ apt-get update -qq
 # Security updates newer than the pinned base image, applied by unpacking them over it below.
 mkdir -p /dl-up/partial
 apt-get dist-upgrade -qq -y --no-install-recommends --download-only -o Dir::Cache::archives=/dl-up
-# http: the index is signed, and ca-certificates would hide libssl3 (missing in the slim base)
-# from the download below.
-echo 'deb [signed-by=/etc/apt/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main' \
+# http: the index is signed, and ca-certificates would hide libssl3t64 from the download below.
+echo 'deb [signed-by=/etc/apt/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main' \
   > /etc/apt/sources.list.d/pgdg.list
 apt-get update -qq
 # Into its own directory: the shared cache mount may hold packages of other builds.
@@ -68,7 +68,7 @@ for f in *.deb; do
   compgen -G "/dl-up/${f%%_*}_*" > /dev/null && continue
   case $f in
     # Pulled in by postgresql-common and systemd, or already in the base image.
-    @(perl|perl-modules-5.36|libperl5.36|libjson-perl|libgdbm6|libgdbm-compat4|libtext-charwidth-perl|libtext-wrapi18n-perl|netbase|systemd|libsystemd-shared|libapparmor1|procps|libproc2-0|postgresql-common|postgresql-client-common|ssl-cert|sensible-utils|ucf|locales|libc-l10n|libc6|libc-bin)_*) ;;
+    @(perl|perl-modules-5.40|libperl5.40|libjson-perl|libgdbm6t64|libgdbm-compat4t64|libtext-charwidth-perl|libtext-wrapi18n-perl|netbase|systemd|libsystemd-shared|libapparmor1|procps|libproc2-0|postgresql-common|postgresql-client-common|ssl-cert|sensible-utils|ucf|locales|libc-l10n|libc6|libc-bin)_*) ;;
     *) cp "$f" /debs/ ;;
   esac
 done
@@ -81,7 +81,7 @@ localedef --no-archive -i en_US -c -f UTF-8 en_US.UTF-8
 EOT
 
 # The root filesystem: the slim base, the packages, and nothing that is not needed to run.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS rootfs
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS rootfs
 ARG PG_MAJOR
 COPY --from=debs /usr/lib/locale/en_US.utf8 /usr/lib/locale/en_US.utf8
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
