@@ -2,7 +2,7 @@ description: Ghostfolio wealth management software (NestJS API and Angular clien
 source: https://github.com/ghostfolio/ghostfolio
 licence: AGPL-3.0-only
 # renovate: datasource=docker depName=ghostfolio/ghostfolio
-version: 3.107.0
+version: 3.108.0
 revision: 1
 compare: ghostfolio/ghostfolio:{version}
 compare-port: 3333
