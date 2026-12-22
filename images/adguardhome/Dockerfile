@@ -17,7 +17,8 @@ ARG AGH_COMMIT=f22b1d1a1418189d6d2b07742f25df6fc3c4b32b
 # go.mod is past this.
 # renovate: datasource=go depName=golang.org/x/net
 ARG XNET_VERSION=v0.64.0
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v3
+# x86-64-v2, not v3: this image runs on a Celeron J4125 (Synology DS920+), which has no AVX2.
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v2
 ADD --checksum=$AGH_COMMIT https://github.com/AdguardTeam/AdGuardHome.git#v${VERSION} /src
 # The web UI is the release's prebuilt frontend (the build/ directory main.go embeds); checksum from checksums.txt.
 ADD --checksum=sha256:aac615d53d86b821038937614b1746193fb1e7a92eb1a11943580476d9a16c92 \

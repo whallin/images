@@ -3,7 +3,7 @@ source: https://github.com/cloudflare/cloudflared
 licence: Apache-2.0
 # renovate: datasource=github-releases depName=cloudflare/cloudflared
 version: 2026.12.2
-revision: 2
+revision: 3
 compare: cloudflare/cloudflared:{version}
 gate: enforce
 platforms: [linux/amd64]
