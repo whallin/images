@@ -6,7 +6,7 @@
 # sharp, skia-canvas, @napi-rs/canvas, @node-rs/bcrypt and the Prisma engines are used; the runtime is
 # gcr.io/distroless/nodejs24-debian13 (no shell, npm, npx, apk); docker/start.sh becomes entrypoint.mjs
 # (migrate, then the server in the same process); node_modules loses sourcemaps, typings, markdown and test/docs
-# dirs, and packages nothing in the server build imports are dropped (prune.mjs); the build has no PostHog telemetry key baked in (upstream's image does).
+# dirs; the build has no PostHog telemetry key baked in (upstream's image does).
 #   node entrypoint.mjs   (cwd /app/apps/remix)   `prisma migrate deploy`, then build/server/main.js on :3000
 # Needs PostgreSQL (NEXT_PRIVATE_DATABASE_URL), NEXTAUTH_SECRET, NEXT_PRIVATE_ENCRYPTION_KEY and _SECONDARY_KEY,
 # NEXT_PUBLIC_WEBAPP_URL, and a PKCS#12 file at NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH to seal documents.
@@ -62,15 +62,11 @@ COPY --from=build /app/packages/prisma/schema.prisma ./packages/prisma/schema.pr
 COPY --from=build /app/packages/prisma/migrations ./packages/prisma/migrations
 COPY --from=build /app/apps/remix/build ./apps/remix/build
 COPY --from=build /app/apps/remix/public ./apps/remix/public
-COPY prune.mjs /tmp/prune.mjs
 # Only the client generator: the schema's other generators (kysely, zod, json types) are dev dependencies.
 RUN --mount=type=cache,target=/root/.npm \
     node_modules/.bin/prisma generate --schema ./packages/prisma/schema.prisma --generator client \
  && rm -rf node_modules/react-email/dist/cli node_modules/esbuild node_modules/@esbuild node_modules/.bin/esbuild \
       node_modules/.bin/email \
- && du -sk node_modules | sed 's/^/node_modules before prune (KiB): /' \
- && node /tmp/prune.mjs \
- && du -sk node_modules | sed 's/^/node_modules after prune (KiB): /' \
  && find node_modules -type d \( -name test -o -name tests -o -name docs -o -name .github \) -prune -exec rm -rf {} + \
  && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.md' -o -name '*.markdown' \) -delete \
  && du -k -d1 node_modules | sort -rn | head -25 \
