@@ -7,7 +7,8 @@
 #   node dist/server/server.js   (cwd /app)   serves :3232, needs Redis 8+/Valkey 9+ (HSETEX), data in addon/data
 # Left out: client-only packages (react-dom, recharts, lucide-react, react-icons, framer-motion, world-atlas;
 # the vite bundle already contains them, and tsc drops simklUtils' unused framer-motion import), the addon/
-# TypeScript sources (dist/server is compiled from them; only addon/data is read at run time), npm/corepack, wget, upstream's HEALTHCHECK (probe GET /health/live or /health/ready from outside).
+# TypeScript sources (dist/server is compiled from them; only addon/data is read at run
+# time), npm/corepack, wget, upstream's HEALTHCHECK (probe GET /health/live or /health/ready from outside).
 ARG NODE=node:24.22.1-bookworm@sha256:d862bb5d082c5ae0210ac07e8c0344cb8cf7bef6d78e9b8c50c179da923108ea
 ARG BASE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 
