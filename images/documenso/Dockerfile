@@ -48,7 +48,9 @@ RUN NODE_OPTIONS=--max-old-space-size=8192 npx turbo run build --filter=@documen
 
 # ---- deps: production-only runtime tree (as upstream's runner stage), then cut what a running server never reads ----
 FROM ${NODE} AS deps
-ENV HUSKY=0 DOCKER_OUTPUT=1 CHECKPOINT_DISABLE=1
+# Target is an Intel i5-12400. No addon is compiled today (sharp, skia-canvas, @napi-rs/canvas, @node-rs/bcrypt and the
+# Prisma engines are prebuilt and stay as shipped); these apply if an install ever falls back to node-gyp.
+ENV HUSKY=0 DOCKER_OUTPUT=1 CHECKPOINT_DISABLE=1 CFLAGS="-O2 -march=x86-64-v3 -mtune=alderlake" CXXFLAGS="-O2 -march=x86-64-v3 -mtune=alderlake"
 WORKDIR /app
 COPY --from=prune /app/out/json/ ./
 COPY --from=prune /app/out/package-lock.json ./package-lock.json
