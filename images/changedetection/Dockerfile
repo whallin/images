@@ -2,7 +2,9 @@
 # changedetection.io from the PyPI release wheel, in a venv on distroless python3 (the same Debian 13 Python 3.13
 # as the build stage, so the venv's python symlink resolves to the base's /usr/bin/python3). Dependencies are
 # binary wheels only, the newest versions the release's pins allow. Left out: Playwright and any browser (use a
-# separate browser container such as sockpuppetbrowser over PLAYWRIGHT_DRIVER_URL or WEBDRIVER_URL), OpenCV (the
+# separate browser container such as sockpuppetbrowser over PLAYWRIGHT_DRIVER_URL; the Selenium fetcher, WEBDRIVER_URL,
+# goes with selenium and trio), litellm and the LLM stack (openai, tiktoken, tokenizers, huggingface-hub, hf-xet: the
+# AI features report litellm as not installed; the imports are lazy), OpenCV (the
 # app falls back to pixelmatch for image comparison), poppler's pdftohtml (PDF to text), generated glibc locales
 # (LC_ALL=C.UTF-8, so numbers in the price overview have no thousands separators), docker-entrypoint.sh
 # (EXTRA_PACKAGES pip-installs at start; there is no pip or shell here), pytest and its plugins, the app's tests.
@@ -22,6 +24,13 @@ RUN python3 -m venv /opt/venv \
  # feedgen is the one pure-Python sdist-only dependency.
  && /opt/venv/bin/pip install -q --no-binary feedgen /changedetection_io-${VERSION}-py3-none-any.whl \
  && /opt/venv/bin/pip uninstall -q -y pytest pytest-flask pytest-mock pytest-xdist iniconfig execnet \
+ # The LLM stack and the Selenium fetcher go, with what only they pulled in. changedetection.io's metadata lists
+ # litellm and selenium as hard requirements and its lazy imports guard their absence, so drop those two lines
+ # for pip check to pass.
+ && /opt/venv/bin/pip uninstall -q -y litellm openai tiktoken tokenizers hf-xet huggingface-hub selenium trio trio-websocket \
+      sortedcontainers websocket-client aiohttp boto3 cachetools fastuuid filelock fsspec h2 httpx httpx2 importlib_metadata jiter sniffio \
+ && sed -i '/^Requires-Dist: \(litellm\|selenium\)/d' /opt/venv/lib/python3*/site-packages/changedetection_io-*.dist-info/METADATA \
+ && /opt/venv/bin/pip check \
  # pip itself goes too: its vendored metadata lists packages Trivy would report, and nothing installs at runtime.
  && /opt/venv/bin/pip uninstall -q -y pip \
  && cd /opt/venv/lib/python3*/site-packages \
