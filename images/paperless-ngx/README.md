@@ -75,8 +75,8 @@ digests, which carry their updates.
 
 | | image | size (MiB) | ready (s) | idle memory (MiB) |
 | --- | --- | ---: | ---: | ---: |
-| ours | `paperless-ngx:3.6.2-r1` | 977.2 | 15.60 | 471.0 |
-| upstream | `ghcr.io/paperless-ngx/paperless-ngx:3.6.2` | 2446.6 | 29.94 | 577.5 |
+| ours | `paperless-ngx:3.6.3-r2` | 1043.7 | 14.27 | 472.3 |
+| upstream | `ghcr.io/paperless-ngx/paperless-ngx:3.6.3` | 2738.3 | 27.25 | 578.1 |
 
 Gate `enforce`: better on size, time to ready and idle memory. The smoke test (read-only root, `--cap-drop ALL`, 99:100,
 PostgreSQL + Valkey) starts the image, consumes a scanned PDF through the consumer and celery worker with
@@ -87,7 +87,7 @@ PostgreSQL + Valkey) starts the image, consumes a scanned PDF through the consum
 ```yaml
 services:
   paperless:
-    image: ghcr.io/whallin/paperless-ngx:3.6.2-r1   # was ghcr.io/paperless-ngx/paperless-ngx:3.6.2
+    image: ghcr.io/whallin/paperless-ngx:3.6.3-r2   # was ghcr.io/paperless-ngx/paperless-ngx:3.6.3
     read_only: true
     user: "99:100"
     tmpfs: ["/tmp:uid=99,gid=100"]
