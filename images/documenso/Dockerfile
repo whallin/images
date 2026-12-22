@@ -43,6 +43,12 @@ RUN --mount=type=cache,target=/root/.npm \
     npm ci --no-audit --no-fund --loglevel=error
 COPY --from=prune /app/out/full/ ./
 COPY --from=src /turbo.json ./turbo.json
+# Cloudflare Access one-time PIN and passkey logins send no `name` claim, and upstream rejects OIDC sign-in
+# without one. Fall back to the email's local part; the user can rename themselves in settings.
+RUN f=packages/auth/server/lib/utils/handle-oauth-callback-url.ts \
+ && grep -q 'const name = claims.name;' "$f" \
+ && sed -i "s/const name = claims.name;/const name = typeof claims.name === 'string' \&\& claims.name.trim() ? claims.name : typeof claims.email === 'string' ? claims.email.split('@')[0] : undefined;/" "$f" \
+ && grep -q "claims.email.split('@')\[0\]" "$f"
 RUN NODE_OPTIONS=--max-old-space-size=8192 npx turbo run build --filter=@documenso/remix... \
  && find apps/remix/build -name '*.map' -delete
 
@@ -62,6 +68,8 @@ COPY --from=build /app/packages/prisma/schema.prisma ./packages/prisma/schema.pr
 COPY --from=build /app/packages/prisma/migrations ./packages/prisma/migrations
 COPY --from=build /app/apps/remix/build ./apps/remix/build
 COPY --from=build /app/apps/remix/public ./apps/remix/public
+# The license check writes its cache file beside the app, on the read-only root: point it at the /tmp tmpfs.
+RUN ln -s /tmp/.documenso-license.json apps/remix/.documenso-license.json
 # Only the client generator: the schema's other generators (kysely, zod, json types) are dev dependencies.
 RUN --mount=type=cache,target=/root/.npm \
     node_modules/.bin/prisma generate --schema ./packages/prisma/schema.prisma --generator client \
