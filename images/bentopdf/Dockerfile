@@ -31,7 +31,7 @@ RUN npm run build \
 # ---- the server ----
 FROM --platform=$BUILDPLATFORM ${GO} AS server
 ARG TARGETARCH
-ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v1 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOAMD64=v3 GOTOOLCHAIN=local
 WORKDIR /src
 COPY server/ ./
 RUN --mount=type=cache,target=/root/.cache/go-build \
