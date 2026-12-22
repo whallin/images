@@ -7,7 +7,7 @@
 - **Verified binary, no OCR.** Built from the official Apache `tika-server-standard` archive verified against Apache GPG keys. Omits OCR (handle OCR externally if needed); the build verifies `.docx` and `.pdf` text extraction.
 - **Custom `jlink` JRE on distroless.** Bundles only the JVM modules required by Tika (plus `charsets`, `crypto.ec`, `unsupported`, and `management`) onto `gcr.io/distroless/cc-debian13`. No JDK, shell, package manager, `curl`, or setuid files.
 - **Non-root and read-only friendly.** Runs as UID/GID `65532` and writes only to `/tmp`, supporting a read-only root filesystem and `--cap-drop ALL`.
-- **Startup and memory tuning.** Generates AppCDS archives at build time for both the server and forked parser JVM, and configures `SerialGC`, `-Xss512k`, `-Xms16m`, C1-only tiered compilation, and tight heap free ratios.
+- **Startup and memory tuning.** Generates AppCDS archives at build time for both the server and forked parser JVM, and configures `SerialGC`, `-Xss512k`, `-Xms16m`, C1-only tiered compilation, tight heap free ratios, and a container-aware heap cap (`-XX:MaxRAMPercentage=50` via `JAVA_TOOL_OPTIONS`, replaced if you set your own).
 - **Single parser JVM.** Sets `pipes.numClients: 1` in `/opt/tika/tika-config.json` instead of pre-starting four parser JVMs.
 - **No baked-in XML entity limits.** Does not carry over upstream's `JAVA_TOOL_OPTIONS` XML entity limits; pass them via `JAVA_TOOL_OPTIONS` if required.
 - **Listening address.** Listens on `0.0.0.0:9998` with `-c /opt/tika/tika-config.json`.

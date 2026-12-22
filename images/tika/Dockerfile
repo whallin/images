@@ -37,6 +37,8 @@ COPY --from=build /opt/tika /opt/tika
 # java is on PATH for the forked parser JVM, which the server starts itself.
 ENV PATH=/opt/jre/bin
 # Serial GC and small stacks: the server idles on a few MiB and the parser JVM is started once and reused.
+# Heap capped by the container limit (both JVMs; JAVA_TOOL_OPTIONS from the user replaces this).
+ENV JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=50
 USER 65532:65532
 EXPOSE 9998
 ENTRYPOINT ["java", "-XX:SharedArchiveFile=/opt/tika/server.jsa", "-XX:+UseSerialGC", "-Xss512k", "-Xms16m", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=30", "-XX:TieredStopAtLevel=1", "-jar", "/opt/tika/tika-server.jar", "-c", "/opt/tika/tika-config.json", "-h", "0.0.0.0"]
