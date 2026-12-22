@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# PostgreSQL 18 on Debian trixie (glibc, not musl: Alpine's postgres uses musl, whose collation
+# PostgreSQL 19 on Debian trixie (glibc, not musl: Alpine's postgres uses musl, whose collation
 # differs) with the contrib modules, from the PostgreSQL project's apt repository. Not in
 # the image: pgBackRest, pgvector, hypopg, Patroni, JIT (postgresql-<major>-jit, LLVM), perl, python, postgresql-common, systemd,
 # apt/dpkg tools and locales other than C.UTF-8 and en_US.UTF-8.
@@ -28,7 +28,7 @@ gpg --batch --export B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8 > /pgdg.gpg
 EOT
 
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS debs
-# VERSION is the PostgreSQL release from image.yml (18.x): its major picks the packages.
+# VERSION is the PostgreSQL release from image.yml (19.x): its major picks the packages.
 ARG VERSION
 COPY --from=key /pgdg.gpg /etc/apt/keyrings/pgdg.gpg
 RUN --mount=type=cache,target=/var/cache/apt,id=oci-postgres-apt,sharing=locked \
@@ -110,9 +110,9 @@ FROM scratch
 COPY --from=rootfs / /
 ARG VERSION
 ARG PG_UID=999
-# PostgreSQL 18 images keep the cluster in a per-major directory below the volume at
-# /var/lib/postgresql, as the official 18 images do.
-ENV LANG=C.UTF-8 PGDATA=/var/lib/postgresql/18/docker
+# PostgreSQL 19 images keep the cluster in a per-major directory below the volume at
+# /var/lib/postgresql, as the official 19 images do.
+ENV LANG=C.UTF-8 PGDATA=/var/lib/postgresql/19/docker
 # Fast shutdown on docker stop, as the official image does.
 STOPSIGNAL SIGINT
 EXPOSE 5432
