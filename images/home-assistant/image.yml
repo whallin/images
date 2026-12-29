@@ -3,7 +3,7 @@ source: https://github.com/home-assistant/core
 licence: Apache-2.0
 # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
 version: 2026.12.2
-revision: 1
+revision: 2
 compare: ghcr.io/home-assistant/home-assistant:{version}
 platforms: [linux/amd64]
 smoke:
