@@ -3,7 +3,7 @@ source: https://github.com/immich-app/immich
 licence: AGPL-3.0-only
 # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
 version: 4.0.1
-revision: 1
+revision: 2
 compare: ghcr.io/immich-app/immich-server:v{version}
 smoke:
   port: 2283
